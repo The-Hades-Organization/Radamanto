@@ -16,12 +16,12 @@ Duas regras sustentam tudo. Um achado só vale com prova, e uma correção só v
 [Site](https://radamanto-hades.vercel.app/pt-br/) · [A skill](SKILL.md) · [Stacks](references/stacks.md) · [Exploração](references/exploitation.md) · [Modelo de relatório](references/report.pt-BR.md) · [Changelog](CHANGELOG.md) · [Como contribuir](CONTRIBUTING.md#contribuindo-com-a-radamanto)
 
 > [!NOTE]
-> A Radamanto ainda não chegou à 1.0. O ciclo rodou de ponta a ponta em dois projetos pequenos de teste, um em Rust e um em Perl. Num projeto grande em Rust, rodou só a análise, então corrigir e atacar de novo ainda não foram testados nesse porte. Ela também não foi testada com CodeQL ou Strix. As instruções foram revisadas depois de cada execução.
+> A Radamanto ainda não chegou à 1.0. O ciclo rodou de ponta a ponta em dois projetos pequenos de teste, um em Rust e um em Perl. Num projeto grande em Rust, rodou só a análise, então corrigir e atacar de novo ainda não foram testados nesse porte. Ela também não foi testada com CodeQL ou Strix. Os scripts são testados só no Linux, não no macOS. As instruções foram revisadas depois de cada execução.
 
 ## Instalar
 
 ```sh
-git clone https://github.com/The-Hades-Organization/Radamanto.git
+git clone --branch v0.1.0 https://github.com/The-Hades-Organization/Radamanto.git
 mkdir -p ~/.claude/skills
 ln -s "$PWD/Radamanto" ~/.claude/skills/radamanto
 ```
@@ -33,6 +33,21 @@ Você precisa de Linux com [Node](https://nodejs.org) 22.18 ou mais novo e `git`
 O Bun também serve, com `bun --config=/dev/null --no-env-file scripts/radamanto <comando>`. Mantenha as duas opções: sem elas, o Bun executa o código indicado por um `bunfig.toml` no repositório analisado.
 
 As ferramentas de análise dependem da stack e são opcionais: sem elas, o agente lê o código à mão e registra a lacuna no relatório.
+
+### Atualizar
+
+O [changelog](CHANGELOG.md) diz o que cada versão muda e o que fazer ao passar para ela. Na pasta que você clonou, baixe as tags, liste e escolha a que você quer:
+
+```sh
+git fetch --tags
+git tag --sort=-v:refname
+git checkout <tag>
+scripts/radamanto --version
+```
+
+O link simbólico continua valendo. Para voltar, faça o checkout da tag anterior. Uma cópia que acompanha a `main` passa para uma tag com os mesmos comandos.
+
+As skills já baixadas ficam em `~/.cache/radamanto`. Quando uma versão fixa outro commit, o `fetch` baixa para uma pasta nova e não mexe na antiga.
 
 ## Usar
 

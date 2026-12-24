@@ -7,6 +7,9 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSyn
 import { homedir } from "node:os";
 import { join, resolve, sep } from "node:path";
 
+// The release this copy is. `check.mts` compares it with CHANGELOG.md and the READMEs.
+export const version = "0.1.0";
+
 type Source = { commit: string; license: string };
 type Entry = { source: string; root: string; tree: string; skill: string; entry?: string };
 export type Index = { sources: Record<string, Source>; skills: Record<string, Entry> };
@@ -292,13 +295,15 @@ const help = () => m(`usage: radamanto <command>
   outdated          tell which ones changed upstream
   diff <id>         show what changed since the pinned commit
   tree <id>...      print the hash for the "tree" field of skills.json (--all for all)
-  advisories <x>    list the ClawSec advisories for a runtime, or show one by its id`, `uso: radamanto <comando>
+  advisories <x>    list the ClawSec advisories for a runtime, or show one by its id
+  --version         print the version of Radamanto`, `uso: radamanto <comando>
   list              lista as skills, a origem, o commit fixado e a licença
   fetch <id>...     baixa no commit fixado e mostra os caminhos (--all para todas)
   outdated          diz quais mudaram no upstream
   diff <id>         mostra o que mudou desde o commit fixado
   tree <id>...      mostra o hash para o campo "tree" do skills.json (--all para todas)
-  advisories <x>    lista os avisos da ClawSec para um runtime, ou mostra um pelo id`);
+  advisories <x>    lista os avisos da ClawSec para um runtime, ou mostra um pelo id
+  --version         mostra a versão da Radamanto`);
 
 const complain = (error: unknown) => {
   console.error(`radamanto: ${visible(reason(error))}`);
@@ -321,6 +326,7 @@ export async function main([command = "help", ...args]: string[]) {
   const usage = (text: string) => new Error(`${m("usage", "uso")}: radamanto ${text}`);
   try {
     if (["help", "--help", "-h"].includes(command)) return console.log(help());
+    if (command === "--version") return console.log(`radamanto ${version}`);
     if (env.RADAMANTO_TIMEOUT) {
       seconds = Number(env.RADAMANTO_TIMEOUT);
       // Above this limit, setTimeout fires at once.

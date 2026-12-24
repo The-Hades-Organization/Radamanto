@@ -10,7 +10,7 @@ import { createServer, type RequestListener } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, test, type TestContext } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
-import { advisories, visible } from "./radamanto.mts";
+import { advisories, version, visible } from "./radamanto.mts";
 
 const lab = mkdtempSync(join(tmpdir(), "radamanto-test-"));
 after(() => rmSync(lab, { recursive: true, force: true, maxRetries: 5 }));
@@ -405,6 +405,12 @@ test("help, usage and exit codes", () => {
   assert.deepEqual(run(l, ["fetch", "a\u001b[2J"]).stderr, "radamanto: unknown skill: a\\u{1b}[2J (see: radamanto list)\n");
   assert.deepEqual(run(l, ["fetch", "nope"]), { status: 1, stdout: "", stderr: "radamanto: unknown skill: nope (see: radamanto list)\n" });
   assert.equal(run(l, ["list"]).stdout, `${"a".padEnd(32)} ${"o/r".padEnd(34)} ${l.commit.slice(0, 12)}  MIT\n`);
+});
+
+test("--version prints the version, even with a broken skills.json", () => {
+  const l = setUp();
+  write(join(l.dir, "program", "skills.json"), "{");
+  assert.deepEqual(run(l, ["--version"]), { status: 0, stdout: `radamanto ${version}\n`, stderr: "" });
 });
 
 // Each README says how to run the program with Bun; these are its words.
