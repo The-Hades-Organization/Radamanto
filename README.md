@@ -67,7 +67,7 @@ The agent asks before attacking anything that is not a local copy, sending code 
 
 ## Indexed skills
 
-The depth of each phase comes from 14 third-party skills, by Cloudflare, Trail of Bits, Sentry, OpenAI, Strix, Superagent and Addy Osmani. Radamanto does not copy them: [`skills.json`](skills.json) records the source and the commit, and the script downloads each one when a phase needs it.
+The depth of each phase comes from 16 third-party skills, by Cloudflare, Trail of Bits, Sentry, OpenAI, Strix, Superagent and Addy Osmani. Radamanto does not copy them: [`skills.json`](skills.json) records the source and the commit, and the script downloads each one when a phase needs it.
 
 ```sh
 scripts/radamanto list          # source, commit and license

@@ -67,7 +67,7 @@ O [references/stacks.md](references/stacks.md) liga as stacks comuns às ferrame
 
 ## Skills indexadas
 
-A profundidade de cada fase vem de 14 skills de terceiros, da Cloudflare, Trail of Bits, Sentry, OpenAI, Strix, Superagent e Addy Osmani. A Radamanto não copia nenhuma: o [`skills.json`](skills.json) registra a origem e o commit, e o script baixa cada uma quando uma fase precisa dela.
+A profundidade de cada fase vem de 16 skills de terceiros, da Cloudflare, Trail of Bits, Sentry, OpenAI, Strix, Superagent e Addy Osmani. A Radamanto não copia nenhuma: o [`skills.json`](skills.json) registra a origem e o commit, e o script baixa cada uma quando uma fase precisa dela.
 
 ```sh
 scripts/radamanto list          # origem, commit e licença

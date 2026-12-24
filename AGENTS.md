@@ -8,7 +8,7 @@ This file is for working on this repository. To use the skill on a project, read
 |---|---|
 | `SKILL.md` | The cycle, the index table and the limits. The source of truth for the method |
 | `references/` | Material a phase opens when it needs it: stacks, exploitation, report templates |
-| `skills.json` | Source, pinned commit, license and path of each indexed skill |
+| `skills.json` | Source, pinned commit, license and path of each indexed skill; `entry` names the file to read when it is not `SKILL.md` |
 | `scripts/radamanto` | Downloads the indexed skills and compares them with upstream |
 | `scripts/check.sh` | The checks CI runs |
 | `assets/` | Icon, banners and social preview |

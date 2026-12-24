@@ -18,9 +18,24 @@ Use the table to choose the phase 2 tools. Prefer what the project already uses.
 | `*.sh` | none | `shellcheck` | none | unquoted variables, `eval`, predictable temporary files |
 | `Dockerfile`, `*.tf`, k8s manifests | `trivy` | `trivy config`, `checkov`, `hadolint` | none | running as root, secrets in the image, broad permissions |
 | `.github/workflows/` | actions pinned by SHA | `zizmor`, the `ci-cd-security` skill | none | `pull_request_target`, expressions with external input in `run:` |
+| An agent runtime or a plugin for one (OpenClaw, Hermes, NanoClaw, PicoClaw, NemoClaw, OpenShell) | by language, plus the ClawSec feed (below) | by language | none | hooks that run on their own, broad file and network access, versions with published flaws |
 | `SKILL.md`, `AGENTS.md`, an MCP server | by language | the `skill-security` skill | none | prompt injection, tools with too much power |
 
 `security-audit` also reads lockfiles from several ecosystems (npm, Go, crates.io, PyPI, Maven, RubyGems, Packagist) and queries OSV. Use it when the ecosystem's own tool is missing.
+
+## Agent runtimes: the ClawSec feed
+
+[ClawSec](https://github.com/prompt-security/clawsec), by Prompt Security, publishes a signed feed of advisories about agent runtimes. It includes GitHub advisories without a CVE and records that OSV may not have. The query downloads the whole feed and sends nothing about the project.
+
+```sh
+feed=https://clawsec.prompt.security/advisories
+key=https://raw.githubusercontent.com/prompt-security/clawsec/8f2c44cf7cb172172144e9bea25f226d5c492f78/advisories/feed-signing-public.pem
+curl -fsS "$feed/feed.json" -o feed.json && curl -fsS "$feed/feed.json.sig" | openssl base64 -d -A > feed.sig && curl -fsS "$key" -o feed.pem
+openssl pkeyutl -verify -pubin -inkey feed.pem -sigfile feed.sig -rawin -in feed.json &&
+  jq -r --arg p hermes '.advisories[] | select(.platforms // [] | index($p)) | [.id, .severity, .title] | @tsv' feed.json
+```
+
+Use the feed only if the signature verifies. An entry that names the runtime is a candidate, not a finding: `affected` is often `*`, so compare the version in the project with the text of the advisory.
 
 ## A stack outside the table
 
