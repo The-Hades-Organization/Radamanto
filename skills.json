@@ -4,7 +4,7 @@
     "addyosmani/agent-skills": { "commit": "702dac3bb2282d8c88c003acb15070e21331cd08", "license": "MIT" },
     "getsentry/skills": { "commit": "6bc9c0e69772c3511c424a063e78f396566927dd", "license": "Apache-2.0" },
     "usestrix/strix": { "commit": "cd443cebc7be1518a30fdc8e0c7b17bbc0528449", "license": "Apache-2.0" },
-    "openai/skills": { "commit": "49f948faa9258a0c61caceaf225e179651397431", "license": "LICENSE.txt de cada skill" },
+    "openai/skills": { "commit": "49f948faa9258a0c61caceaf225e179651397431", "license": "per-skill LICENSE.txt" },
     "superagent-ai/skills": { "commit": "cec5c9d99a86ae81041a89eee60f72ecb4d9cb1e", "license": "MIT" },
     "trailofbits/skills": { "commit": "c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5", "license": "CC-BY-SA-4.0" }
   },

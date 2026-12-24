@@ -1,38 +1,38 @@
 # Stacks
 
-Use a tabela para escolher as ferramentas da fase 2 e o lugar dos testes. Prefira o que o projeto já usa. Um repo pode ter várias linhas.
+Use the table to choose the phase 2 tools. Prefer what the project already uses. One repository can match several rows.
 
-| Sinal no repo | Dependências | Análise estática | Fuzzing | Atenção especial |
+| Sign in the repository | Dependencies | Static analysis | Fuzzing | Watch for |
 |---|---|---|---|---|
-| `Cargo.toml` | `cargo audit` (exige `Cargo.lock`; sem ele, gere na cópia), `cargo deny` | `cargo clippy`, `semgrep`, `codeql` | `cargo fuzz` | `unsafe`, FFI, `unwrap` em entrada externa, overflow em release, `Command` com shell |
-| `package.json` | `npm audit`, `pnpm audit` ou `yarn npm audit`, conforme o lockfile | `semgrep`, `codeql` | `jazzer.js` | poluição de protótipo, XSS, SSRF, ReDoS, scripts de instalação |
-| `pyproject.toml`, `requirements*.txt` | `pip-audit` | `bandit`, `semgrep`, `codeql` | `atheris` | `pickle`, `yaml.load`, `shell=True`, template com entrada do usuário |
-| `go.mod` | `govulncheck` | `gosec`, `semgrep`, `codeql` | `go test -fuzz` | erro ignorado, corrida (`-race`), `text/template` em HTML |
-| `pom.xml`, `build.gradle*` | OWASP Dependency-Check, `osv-scanner` | SpotBugs com FindSecBugs, `semgrep`, `codeql` | `jazzer` | desserialização, XXE, SpEL, JNDI |
-| `*.csproj`, `*.sln` | `dotnet list package --vulnerable --include-transitive` | analisadores do .NET, `semgrep`, `codeql` | SharpFuzz | desserialização, SQL concatenado, antiforgery |
-| `Gemfile` | `bundler-audit` | `brakeman`, `semgrep`, `codeql` | — | mass assignment, `send`, `Marshal.load`, `html_safe` |
-| `composer.json` | `composer audit` | `psalm --taint-analysis`, `semgrep` | — | `unserialize`, `include` dinâmico, upload |
-| `mix.exs` | `mix deps.audit` | `sobelow` | — | `binary_to_term`, átomos criados de entrada externa |
-| `Package.swift`, `Podfile`, `pubspec.yaml` | `osv-scanner` | `semgrep`; `codeql` para Swift | — | armazenamento local, deep links, TLS |
-| `CMakeLists.txt`, `Makefile`, `*.c`, `*.cpp` | `osv-scanner`, versões vendorizadas à mão | `clang-tidy`, `cppcheck`, `semgrep`, `codeql` | libFuzzer, AFL++ | memória: compile a prova com ASan e UBSan |
-| `*.sh` | — | `shellcheck` | — | variável sem aspas, `eval`, arquivo temporário previsível |
-| `Dockerfile`, `*.tf`, manifestos k8s | `trivy` | `trivy config`, `checkov`, `hadolint` | — | execução como root, segredo na imagem, permissão ampla |
-| `.github/workflows/` | actions fixadas por SHA | `zizmor`, skill `ci-cd-security` | — | `pull_request_target`, expressão com entrada externa em `run:` |
-| `SKILL.md`, `AGENTS.md`, servidor MCP | conforme a linguagem | skill `skill-security` | — | injeção de prompt, ferramenta com poder demais |
+| `Cargo.toml` | `cargo audit` (needs `Cargo.lock`; if there is none, generate it in the copy), `cargo deny` | `cargo clippy`, `semgrep`, `codeql` | `cargo fuzz` | `unsafe`, FFI, `unwrap` on external input, overflow in release, `Command` with a shell |
+| `package.json` | `npm audit`, `pnpm audit` or `yarn npm audit`, by lockfile | `semgrep`, `codeql` | `jazzer.js` | prototype pollution, XSS, SSRF, ReDoS, install scripts |
+| `pyproject.toml`, `requirements*.txt` | `pip-audit` | `bandit`, `semgrep`, `codeql` | `atheris` | `pickle`, `yaml.load`, `shell=True`, templates built from user input |
+| `go.mod` | `govulncheck` | `gosec`, `semgrep`, `codeql` | `go test -fuzz` | ignored errors, races (`-race`), `text/template` in HTML |
+| `pom.xml`, `build.gradle*` | OWASP Dependency-Check, `osv-scanner` | SpotBugs with FindSecBugs, `semgrep`, `codeql` | `jazzer` | deserialization, XXE, SpEL, JNDI |
+| `*.csproj`, `*.sln` | `dotnet list package --vulnerable --include-transitive` | .NET analyzers, `semgrep`, `codeql` | SharpFuzz | deserialization, concatenated SQL, antiforgery |
+| `Gemfile` | `bundler-audit` | `brakeman`, `semgrep`, `codeql` | none | mass assignment, `send`, `Marshal.load`, `html_safe` |
+| `composer.json` | `composer audit` | `psalm --taint-analysis`, `semgrep` | none | `unserialize`, dynamic `include`, uploads |
+| `mix.exs` | `mix deps.audit` | `sobelow` | none | `binary_to_term`, atoms created from external input |
+| `Package.swift`, `Podfile`, `pubspec.yaml` | `osv-scanner` | `semgrep`; `codeql` for Swift | none | local storage, deep links, TLS |
+| `CMakeLists.txt`, `Makefile`, `*.c`, `*.cpp` | `osv-scanner`, vendored versions by hand | `clang-tidy`, `cppcheck`, `semgrep`, `codeql` | libFuzzer, AFL++ | memory: build the proof with ASan and UBSan |
+| `*.sh` | none | `shellcheck` | none | unquoted variables, `eval`, predictable temporary files |
+| `Dockerfile`, `*.tf`, k8s manifests | `trivy` | `trivy config`, `checkov`, `hadolint` | none | running as root, secrets in the image, broad permissions |
+| `.github/workflows/` | actions pinned by SHA | `zizmor`, the `ci-cd-security` skill | none | `pull_request_target`, expressions with external input in `run:` |
+| `SKILL.md`, `AGENTS.md`, an MCP server | by language | the `skill-security` skill | none | prompt injection, tools with too much power |
 
-A `security-audit` também lê lockfiles de vários ecossistemas (npm, Go, crates.io, PyPI, Maven, RubyGems, Packagist) e consulta a OSV. Serve quando falta a ferramenta própria.
+`security-audit` also reads lockfiles from several ecosystems (npm, Go, crates.io, PyPI, Maven, RubyGems, Packagist) and queries OSV. Use it when the ecosystem's own tool is missing.
 
-## Stack fora da tabela
+## A stack outside the table
 
-1. Descubra pelo manifesto ou pelo CI como o projeto compila, testa e resolve dependências.
-2. Procure o auditor oficial do ecossistema. Sem ele, tente `osv-scanner` ou consulte a OSV por pacote e versão.
-3. Confira se `semgrep` ou `codeql` suportam a linguagem. Sem suporte, busque com `grep` as funções perigosas dela.
-4. Liste os **pontos sensíveis** da linguagem e leia de trás para frente até a entrada: execução de comando, argumento repassado a outro programa, consulta a banco, arquivo e caminho, requisição de saída, desserialização, avaliação de código, template, criptografia, memória, autorização.
-5. Sem manifesto, as dependências são o interpretador e os programas que o código chama (`git`, `ffmpeg`, `convert`). Registre a versão de cada um.
-6. Sem framework de teste, escreva o teste de regressão como script e diga no relatório como rodá-lo.
+1. Find out from the manifest or the CI how the project builds, tests and resolves dependencies.
+2. Look for the ecosystem's official auditor. Without one, try `osv-scanner` or query OSV by package and version.
+3. Check whether `semgrep` or `codeql` supports the language. If not, use `grep` for its dangerous functions.
+4. List the language's **sensitive points** and read backwards from them to the input: command execution, an argument passed on to another program, database query, file and path, outgoing request, deserialization, code evaluation, template, cryptography, memory, authorization.
+5. Without a manifest, the dependencies are the interpreter and the programs the code calls (`git`, `ffmpeg`, `convert`). Record the version of each.
+6. Without a test framework, write the regression test as a script and say in the report how to run it.
 
-## Ferramenta ausente
+## Missing tool
 
-Tente nesta ordem: a que o projeto já traz; execução sem instalar no sistema (`uvx`, `npx`, contêiner), que baixa pacotes para um cache; pedir ao usuário para instalar; leitura manual. A última opção entra no relatório como lacuna.
+Try in this order: the one the project already ships; running without installing on the system (`uvx`, `npx`, a container), which downloads packages to a cache; asking the user to install it; reading by hand. The last option goes into the report as a gap.
 
-O script da skill `semgrep` procura o comando no PATH. Com `uv`, rode-o assim: `uvx --from semgrep bash <baseDir>/scripts/run-scans.sh …`.
+The `semgrep` skill's script looks for the command on the PATH. With `uv`, run it as `uvx --from semgrep bash <baseDir>/scripts/run-scans.sh …`.

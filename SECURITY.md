@@ -1,0 +1,36 @@
+# Security policy
+
+**English** · [Português (Brasil)](#política-de-segurança)
+
+Radamanto tells an agent to run attacks and to follow third-party instructions, so a flaw in it can do harm on the machine where it runs.
+
+## Reporting a vulnerability
+
+Report it privately to the maintainer, [@HadsonRamalho](https://github.com/HadsonRamalho), or through **Security → Report a vulnerability** on this repository when that option is available. Please do not open a public issue about it.
+
+Include the version or commit, the instruction or command involved, and what happened.
+
+## What is in scope
+
+- An instruction that leads the agent to attack something other than a local copy, send code off the machine, or spend money without asking.
+- Content in an analyzed repository that takes control of the agent because of how the skill is written.
+- `scripts/radamanto` downloading something other than the pinned commit, or accepting a modified cache.
+- An indexed skill that is malicious at the pinned commit.
+
+## What is not in scope
+
+- A vulnerability Radamanto finds in your project: report it to that project.
+- A defect in an indexed skill or a tool that does not come from how Radamanto uses it: report it upstream.
+- A finding that was missed or a false positive. Open an ordinary issue, without exploitable details about third-party code.
+
+---
+
+# Política de segurança
+
+A Radamanto manda um agente executar ataques e seguir instruções de terceiros, então uma falha nela pode causar dano na máquina em que roda.
+
+**Como relatar.** Em particular para quem mantém o projeto, [@HadsonRamalho](https://github.com/HadsonRamalho), ou por **Security → Report a vulnerability** neste repositório, quando a opção estiver disponível. Não abra issue pública. Inclua a versão ou o commit, a instrução ou o comando envolvido e o que aconteceu.
+
+**No escopo.** Instrução que leve o agente a atacar algo que não seja uma cópia local, enviar código para fora ou gastar dinheiro sem perguntar; conteúdo de um repositório analisado que assuma o controle do agente por causa do texto da skill; o `scripts/radamanto` baixar algo diferente do commit fixado ou aceitar um cache alterado; uma skill indexada que seja maliciosa no commit fixado.
+
+**Fora do escopo.** Vulnerabilidade que a Radamanto achou no seu projeto; defeito de uma skill indexada ou ferramenta sem relação com o uso que a Radamanto faz dela; achado perdido ou falso positivo, que vão por issue comum, sem detalhes exploráveis de código de terceiros.
