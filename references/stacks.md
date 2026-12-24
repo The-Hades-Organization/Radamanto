@@ -32,7 +32,7 @@ Use the table to choose the phase 2 tools. Prefer what the project already uses.
 <this skill's folder>/scripts/radamanto advisories CVE-2026-156522   # the whole advisory
 ```
 
-The command prints an advisory only if the feed's signature verifies. No output means no advisory for that name; the feed writes names in lowercase. If it fails, record the gap. An entry that names the runtime is a candidate, not a finding: `affected` is often `*`, so compare the version in the project with the text of the advisory.
+The command prints an advisory only if the feed's signature verifies. The date of the feed goes to stderr; if it is old, say so in the report. If nothing else comes out, there is no advisory for that name; the feed writes names in lowercase. If it fails, record the gap. An entry that names the runtime is a candidate, not a finding: `affected` is often `*`, so compare the version in the project with the text of the advisory.
 
 ## A stack outside the table
 
