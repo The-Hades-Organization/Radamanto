@@ -1,6 +1,6 @@
 # Modelo de relatório
 
-O leitor é o dono do projeto e não acompanhou a execução. Versão em português de [report.md](report.md). Estados: `confirmed` é confirmado, `fixed` é corrigido, `awaiting decision` é aguarda decisão, `dismissed` é descartado, `unverified` é não verificado. Apague as seções que não se aplicam.
+O leitor é o dono do projeto e não acompanhou a execução. Versão em português de [report.md](report.md). Estados: `confirmed` é confirmado, `fixed` é corrigido, `awaiting decision` é aguarda decisão, `dismissed` é descartado, `unverified` é não verificado. Apague as seções e os campos que não se aplicam.
 
 ````markdown
 # Relatório de segurança: <projeto>
@@ -17,14 +17,16 @@ O leitor é o dono do projeto e não acompanhou a execução. Versão em portugu
 
 ## R-01: <efeito para o atacante, em uma frase>
 
-- **Severidade:** <crítica, alta, média ou baixa>, porque <quem consegue atacar e o que ganha>
+- **Severidade:** <crítica, alta, média ou baixa>, porque <quem consegue atacar e o que ganha>. <Acrescente "(estimada)" aqui e na tabela enquanto o achado não estiver confirmado>
 - **Classe:** <CWE-NNN>
 - **Local:** `arquivo:linha`
 - **Estado:** <estado>
 
 **O que causava.** <Causa raiz: a suposição errada no código e o caminho do dado até o ponto sensível, com o trecho relevante.>
 
-**Como foi explorado.** <Pré-condições, passos, comando e saída resumida. Aponte para `proofs/R-01/`.>
+**Como foi explorado.** <Pré-condições, passos, comando e saída resumida, com o resultado do controle. Aponte para `proofs/R-01/`.>
+
+**O que foi suposto.** <O que a prova simulou ou tomou como certo sobre sistemas externos, com a fonte de cada suposição. "Nada" se tudo rodou.>
 
 **Correção.** <O que mudou, em quais arquivos, por que resolve a causa, e a alternativa descartada se houver.>
 
@@ -32,13 +34,15 @@ O leitor é o dono do projeto e não acompanhou a execução. Versão em portugu
 
 **Regressão.** <Nome do teste, com falha antes e sucesso depois. Suíte: antes e depois.>
 
+**Correção recomendada.** <Quando o código não foi alterado, no lugar dos três campos acima: onde mudar, por que isso resolve a causa e o teste que deve acompanhar. Se aguarda decisão, as opções e a sua recomendação.>
+
 **Variantes.** <Outros locais com a mesma causa, com o estado de cada um.>
 
 **Risco restante.** <O que ainda depende de configuração, implantação ou decisão.>
 
 ## Não verificados
 
-<Suspeita, motivo e o que falta para decidir.>
+<Para cada um: a suspeita, a severidade estimada, o local, o que foi tentado, o que falta para decidir e a correção recomendada.>
 
 ## Descartados
 

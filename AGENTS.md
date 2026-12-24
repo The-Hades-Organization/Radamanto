@@ -7,20 +7,24 @@ This file is for working on this repository. To use the skill on a project, read
 | Path | What is there |
 |---|---|
 | `SKILL.md` | The cycle, the index table and the limits. The source of truth for the method |
-| `references/` | Material a phase opens when it needs it: stacks, exploitation, report templates |
-| `skills.json` | Source, pinned commit, license and path of each indexed skill; `entry` names the file to read when it is not `SKILL.md` |
-| `scripts/radamanto` | Downloads the indexed skills and compares them with upstream |
-| `scripts/check.sh` | The checks CI runs |
+| `references/` | Material a phase opens when it needs it: stacks, large repositories, exploitation, report templates |
+| `skills.json` | Source, pinned commit, license, path and `tree` (the git hash of the folder) of each indexed skill; `entry` names the file to read when it is not `SKILL.md` |
+| `scripts/radamanto` | The command: checks the Node version and loads `radamanto.mts`. Plain JavaScript, so an old Node can read it |
+| `scripts/radamanto.mts` | Downloads the indexed skills, checks them and compares them with upstream |
+| `scripts/radamanto.test.mts` | Its tests, against a local upstream |
+| `scripts/check.mts` | Checks the index, links, translations and artwork |
 | `assets/` | Icon, banners and social preview |
 
 ## Conventions
 
 - English is the main language. `README.pt-BR.md` mirrors `README.md`, and `references/report.pt-BR.md` mirrors `references/report.md`: change each pair together.
 - `SKILL.md` and the other references exist in English only, so the method has one source. The agent answers in the user's language.
-- Messages in `scripts/radamanto` go through `m "english" "português"`.
+- Scripts are TypeScript that Node runs from the source: only `node:` modules, only syntax that Node can strip (no `enum`), no dependencies. The repository has no shell scripts.
+- `scripts/radamanto` runs with a possibly hostile repository as the current folder, and handles third-party content. Read nothing from the current folder, call `git` only through `git()`, and print third-party text through `visible()`.
+- Messages in `scripts/radamanto.mts` go through `m "english" "português"`.
 - Keep the skill independent of any stack. Anything specific to one goes in `references/stacks.md`.
 - Third-party skills are referenced, never copied: some are CC-BY-SA-4.0.
 - An id in `skills.json` has a row in the `SKILL.md` index, and the other way round.
 - Commits follow `<type>: <description>` (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`). Add a line to `CHANGELOG.md` under `Unreleased`.
 
-Run `scripts/check.sh` before opening a pull request.
+Run `node --test scripts/radamanto.test.mts` and `node scripts/check.mts` before opening a pull request.

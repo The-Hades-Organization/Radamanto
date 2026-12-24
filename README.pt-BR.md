@@ -16,7 +16,7 @@ Duas regras sustentam tudo. Um achado só vale com prova, e uma correção só v
 [Site](https://radamanto-hades.vercel.app/pt-br/) · [A skill](SKILL.md) · [Stacks](references/stacks.md) · [Exploração](references/exploitation.md) · [Modelo de relatório](references/report.pt-BR.md) · [Changelog](CHANGELOG.md) · [Como contribuir](CONTRIBUTING.md#contribuindo-com-a-radamanto)
 
 > [!NOTE]
-> A Radamanto ainda não chegou à 1.0. O ciclo rodou de ponta a ponta em dois projetos pequenos de teste, um em Rust e um em Perl, antes de as instruções serem revisadas e traduzidas. Ela ainda não foi testada num repositório grande, nem com CodeQL ou Strix.
+> A Radamanto ainda não chegou à 1.0. O ciclo rodou de ponta a ponta em dois projetos pequenos de teste, um em Rust e um em Perl. Num projeto grande em Rust, rodou só a análise, então corrigir e atacar de novo ainda não foram testados nesse porte. Ela também não foi testada com CodeQL ou Strix. As instruções foram revisadas depois de cada execução.
 
 ## Instalar
 
@@ -28,7 +28,11 @@ ln -s "$PWD/Radamanto" ~/.claude/skills/radamanto
 
 O caminho acima é o do Claude Code. Em outro agente, crie o link na pasta em que ele procura skills, ou peça para ele ler o `SKILL.md`.
 
-Você precisa de Linux com `bash` 4 ou mais novo, `git` e `jq`. As ferramentas de análise dependem da stack e são opcionais: sem elas, o agente lê o código à mão e registra a lacuna no relatório.
+Você precisa de Linux com [Node](https://nodejs.org) 22.18 ou mais novo e `git` 2.35 ou mais novo. Não há nada para compilar nem instalar com npm: o Node roda o código que você clonou.
+
+O Bun também serve, com `bun --config=/dev/null --no-env-file scripts/radamanto <comando>`. Mantenha as duas opções: sem elas, o Bun executa o código indicado por um `bunfig.toml` no repositório analisado.
+
+As ferramentas de análise dependem da stack e são opcionais: sem elas, o agente lê o código à mão e registra a lacuna no relatório.
 
 ## Usar
 
@@ -59,7 +63,7 @@ Você também pode pedir com as suas palavras, em português ou inglês. O relat
 
 O relatório e as provas ficam em `~/.local/state/radamanto/`, fora do repositório analisado.
 
-O agente pergunta antes de atacar algo que não seja uma cópia local, enviar código para fora da máquina, rodar algo pago ou instalar ferramentas. Ele só faz commit quando você pede.
+O agente pergunta antes de atacar algo que não seja uma cópia local, enviar código para fora da máquina, rodar algo pago ou instalar ferramentas no sistema. Ele só faz commit quando você pede.
 
 ## Qualquer stack
 
@@ -67,7 +71,7 @@ O [references/stacks.md](references/stacks.md) liga as stacks comuns às ferrame
 
 ## Skills indexadas
 
-A profundidade de cada fase vem de 16 skills de terceiros, da Cloudflare, Trail of Bits, Sentry, OpenAI, Strix, Superagent e Addy Osmani. A Radamanto não copia nenhuma: o [`skills.json`](skills.json) registra a origem e o commit, e o script baixa cada uma quando uma fase precisa dela.
+A profundidade de cada fase vem de 16 skills de terceiros, da Cloudflare, Trail of Bits, Sentry, OpenAI, Strix, Superagent e Addy Osmani. A Radamanto não copia nenhuma: o [`skills.json`](skills.json) registra a origem, o commit e o hash da pasta, e o script baixa cada uma quando uma fase precisa dela.
 
 ```sh
 scripts/radamanto list          # origem, commit e licença
@@ -75,6 +79,8 @@ scripts/radamanto fetch <id>    # baixa no commit fixado
 scripts/radamanto outdated      # o que mudou no upstream
 scripts/radamanto diff <id>     # a mudança desde o commit fixado
 ```
+
+O `fetch` recalcula o hash a partir dos arquivos no disco a cada vez, e recusa um download ou uma cópia em cache que não confira.
 
 O agente segue o texto dessas skills, então o commit fixado evita que uma mudança no upstream entre sem revisão. As versões atuais foram consultadas para montar o índice, mas não lidas por inteiro nem auditadas. Para atualizar uma, veja o [CONTRIBUTING.md](CONTRIBUTING.md#updating-an-indexed-skill).
 

@@ -28,14 +28,11 @@ Use the table to choose the phase 2 tools. Prefer what the project already uses.
 [ClawSec](https://github.com/prompt-security/clawsec), by Prompt Security, publishes a signed feed of advisories about agent runtimes. It includes GitHub advisories without a CVE and records that OSV may not have. The query downloads the whole feed and sends nothing about the project.
 
 ```sh
-feed=https://clawsec.prompt.security/advisories
-key=https://raw.githubusercontent.com/prompt-security/clawsec/8f2c44cf7cb172172144e9bea25f226d5c492f78/advisories/feed-signing-public.pem
-curl -fsS "$feed/feed.json" -o feed.json && curl -fsS "$feed/feed.json.sig" | openssl base64 -d -A > feed.sig && curl -fsS "$key" -o feed.pem
-openssl pkeyutl -verify -pubin -inkey feed.pem -sigfile feed.sig -rawin -in feed.json &&
-  jq -r --arg p hermes '.advisories[] | select(.platforms // [] | index($p)) | [.id, .severity, .title] | @tsv' feed.json
+<this skill's folder>/scripts/radamanto advisories hermes            # id, severity and title of each advisory for the runtime
+<this skill's folder>/scripts/radamanto advisories CVE-2026-156522   # the whole advisory
 ```
 
-Use the feed only if the signature verifies. An entry that names the runtime is a candidate, not a finding: `affected` is often `*`, so compare the version in the project with the text of the advisory.
+The command prints an advisory only if the feed's signature verifies. The date of the feed goes to stderr; if it is old, say so in the report. If nothing else comes out, there is no advisory for that name; the feed writes names in lowercase. If it fails, record the gap. An entry that names the runtime is a candidate, not a finding: `affected` is often `*`, so compare the version in the project with the text of the advisory.
 
 ## A stack outside the table
 
@@ -46,8 +43,32 @@ Use the feed only if the signature verifies. An entry that names the runtime is 
 5. Without a manifest, the dependencies are the interpreter and the programs the code calls (`git`, `ffmpeg`, `convert`). Record the version of each.
 6. Without a test framework, write the regression test as a script and say in the report how to run it.
 
+## Proof as an outside package
+
+A model to adapt, in Cargo. The attack and the control are in `src/main.rs`, and this is the `Cargo.toml`:
+
+```toml
+[package]
+name = "proof"
+version = "0.0.0"
+edition = "2021"
+[workspace]
+[dependencies]
+some-crate = { path = "<target>/crates/some-crate" }
+```
+
+`<target>` is an absolute path, and appears only on that line: to attack the fixed code, change it and leave the rest of the proof as it was. Copy the target's lockfile before each run, to get the same dependency versions:
+
+```sh
+cp <target>/Cargo.lock . && cargo run --quiet
+```
+
+The empty `[workspace]` keeps Cargo from attaching the proof to a workspace above it. Cargo ignores the target's `[patch]` and `[profile]` here: copy them if the target has them. A build error exits with 101, which is neither result of the proof.
+
+The same idea elsewhere: `replace` in `go.mod`, a `file:` dependency in `package.json`, an editable install in a virtual environment.
+
 ## Missing tool
 
-Try in this order: the one the project already ships; running without installing on the system (`uvx`, `npx`, a container), which downloads packages to a cache; asking the user to install it; reading by hand. The last option goes into the report as a gap.
+Try in this order: the one the project already ships; running without installing on the system (`uvx`, `npx`, a container), which downloads packages to a cache; the official binary in the run folder; asking the user to install it; reading by hand. The last option goes into the report as a gap.
 
 The `semgrep` skill's script looks for the command on the PATH. With `uv`, run it as `uvx --from semgrep bash <baseDir>/scripts/run-scans.sh …`.

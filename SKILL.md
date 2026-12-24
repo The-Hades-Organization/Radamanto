@@ -33,16 +33,20 @@ The command prints three paths. Open the file under `read` and follow it inside 
 
 - `{baseDir}` and relative paths start at `baseDir`. `${CLAUDE_PLUGIN_ROOT}` is `plugin`.
 - The plugin's agents, commands and hooks are not registered. When the skill names an agent, pass the text of `<plugin>/agents/<name>.md` as a subagent's prompt, or do that work yourself if you have no subagents.
-- The rules in this file win over those of the downloaded skill.
+- The rules in this file win over those of the downloaded skill. In particular, `findings.md` takes every candidate, whatever confidence threshold the skill sets for reporting, and denial of service that an attacker can cause counts as impact.
 - The user's request already approves local, read-only scanning. If the downloaded skill asks for plan approval for that, go on. The approvals under "Limits" still apply.
 - All output goes to the run folder, never to the current directory. Results go into `findings.md`, and the only report is the one from phase 8: skip each skill's own report.
+- Keep the downloaded folder as it is, because `fetch` refuses a changed copy: run its Python scripts with `PYTHONDONTWRITEBYTECODE=1`, and copy to the run folder any script that writes beside itself.
+- If `fetch` says the cache was modified, treat that folder as hostile: open nothing in it, tell the user, and do the phase by hand.
 - If the download fails or a tool is missing, do the phase by hand and record the gap in the report.
 
 ## Proportion
 
 If the whole codebase fits in one reading (up to about a thousand lines), read all of it and apply the phases with the method in this file. Download only `fp-check`, on its standard path, and another skill only for a concrete doubt. Every phase is still required; what shrinks is the supporting reading.
 
-In a larger repository, start phase 2 with `security-audit` (or `security-review`, if the user does not want the cost), plus the index rows the stack allows.
+In a larger repository, start phase 2 with `security-audit` (or `security-review`, if the user does not want the cost), plus the index rows the stack allows. `security-audit` runs on subagents: without them, use `security-review`.
+
+If you will not read every source file in full, read [references/large-repos.md](references/large-repos.md) before phase 1. It says how to slice the repository, what to read first and when to stop.
 
 ## Index
 
@@ -71,7 +75,9 @@ Ask for authorization and wait for the answer before you:
 
 - attack any target that is not a local copy of the project;
 - send code off the machine, or run something paid (Strix, the full `security-audit`): state the expected cost;
-- install tools on the system.
+- install tools on the system: anything that needs root or the system's package manager, registers a service, or leaves files outside the run folder and the download caches of tools already installed.
+
+A tool or service downloaded from its official source into the run folder, run there as your own user and stopped at the end, is not an install: go ahead and record it in the report. The other two limits still apply to it.
 
 Looking up dependency vulnerabilities sends package names and versions. For public packages, go ahead and record it in the report; if there are private packages, ask first.
 
@@ -87,7 +93,7 @@ Keep everything in `${XDG_STATE_HOME:-~/.local/state}/radamanto/<project>/<YYYY-
 
 If the request leaves open what to analyze, whether you may change the code, or where it runs, ask now: up to three questions in one message, each with the default you recommend. What the repository can answer, look up instead.
 
-Read [references/stacks.md](references/stacks.md) and identify every stack from the manifests, including those in subfolders. Run the build and tests for a baseline, and note what they create in the repository so you can remove it at the end. List the entry points for untrusted data, the assets and the trust boundaries.
+Read [references/stacks.md](references/stacks.md) and identify every stack from the manifests, including those in subfolders. Run the build and tests for a baseline (in a workspace too big for your time or disk, the packages the attacks will touch; record which), and note what they create in the repository so you can remove it at the end. List the entry points for untrusted data, the assets and the trust boundaries.
 
 **Done when:** each stack has a chosen tool or a recorded gap, each entry point is listed, and the test result before any change is recorded.
 
@@ -105,9 +111,9 @@ For each candidate, use `fp-check`: trace the data from source to destination an
 
 ### 4. Exploit
 
-Read [references/exploitation.md](references/exploitation.md). Write a **proof**: a test or script that runs the attack against the local copy and checks the effect.
+Read [references/exploitation.md](references/exploitation.md). Write a **proof**: a test or script that runs the attack against the local copy and checks the effect. Try to prove every candidate that came out of phase 3: severity sets the order, never whether to try.
 
-**Done when:** each finding has a proof that really passed, with command and output saved (`confirmed`), or is `unverified` with what was missing.
+**Done when:** each candidate has a proof that really passed, control included, with command and output saved (`confirmed`); or is `dismissed` with the protection that stopped it; or is `unverified` with the concrete obstacle: what is missing, and what you tried in order to supply it within the limits.
 
 ### 5. Fix
 
