@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-24
+
+The first tagged release. "Changed" and "Fixed" are for those who already used the skill from `main`.
+
 ### Added
 
 - The security cycle in eight phases: recon, hunt, review, exploit, fix, attack again, new gaps and report.
@@ -18,6 +22,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Tests of the script, against a local upstream.
 - CI: tests, consistency of the index, links and translations, and a download of every indexed skill.
 - Link to the website in both READMEs.
+- `radamanto --version`, and how to install a tag and move to another one in both READMEs.
 
 ### Changed
 

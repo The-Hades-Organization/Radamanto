@@ -12,7 +12,7 @@ This file is for working on this repository. To use the skill on a project, read
 | `scripts/radamanto` | The command: checks the Node version and loads `radamanto.mts`. Plain JavaScript, so an old Node can read it |
 | `scripts/radamanto.mts` | Downloads the indexed skills, checks them and compares them with upstream |
 | `scripts/radamanto.test.mts` | Its tests, against a local upstream |
-| `scripts/check.mts` | Checks the index, links, translations and artwork |
+| `scripts/check.mts` | Checks the index, version, links, translations and artwork |
 | `assets/` | Icon, banners and social preview |
 
 ## Conventions
@@ -26,5 +26,7 @@ This file is for working on this repository. To use the skill on a project, read
 - Third-party skills are referenced, never copied: some are CC-BY-SA-4.0.
 - An id in `skills.json` has a row in the `SKILL.md` index, and the other way round.
 - Commits follow `<type>: <description>` (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`). Add a line to `CHANGELOG.md` under `Unreleased`.
+
+To release, in one pull request: change `version` in `scripts/radamanto.mts` and the tag in the install command of both READMEs, and turn `Unreleased` in `CHANGELOG.md` into a dated version that says what a person who updates has to do. `check.mts` compares the three. After the merge, tag that commit of `main` as `vX.Y.Z` once its CI is green.
 
 Run `node --test scripts/radamanto.test.mts` and `node scripts/check.mts` before opening a pull request.

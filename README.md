@@ -16,14 +16,14 @@ Two rules hold it together. A finding counts only with proof, and a fix counts o
 [Website](https://radamanto-hades.vercel.app) · [The skill](SKILL.md) · [Stacks](references/stacks.md) · [Exploitation](references/exploitation.md) · [Report template](references/report.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 > [!NOTE]
-> Radamanto is pre-1.0. The cycle was run end to end on two small test projects, one in Rust and one in Perl. On a large Rust project it was run in analysis-only mode, so fixing and attacking again are untested at that size. It has not been tried with CodeQL or Strix. The instructions were revised after each run.
+> Radamanto is pre-1.0. The cycle was run end to end on two small test projects, one in Rust and one in Perl. On a large Rust project it was run in analysis-only mode, so fixing and attacking again are untested at that size. It has not been tried with CodeQL or Strix. The scripts are tested on Linux only, not on macOS. The instructions were revised after each run.
 
 ## Install
 
 ```sh
-git clone https://github.com/The-Hades-Organization/Radamanto.git
+git clone --branch v0.1.0 https://github.com/The-Hades-Organization/Radamanto.git
 mkdir -p ~/.claude/skills
-ln -s "$PWD/Radamanto" ~/.claude/skills/radamanto
+ln -sn "$PWD/Radamanto" ~/.claude/skills/radamanto
 ```
 
 The path above is for Claude Code. For another agent, link the folder where it looks for skills, or tell it to read `SKILL.md`.
@@ -33,6 +33,22 @@ You need Linux with [Node](https://nodejs.org) 22.18 or newer and `git` 2.35 or 
 Bun also works, as `bun --config=/dev/null --no-env-file scripts/radamanto <command>`. Keep both options: without them, Bun runs code that a `bunfig.toml` in the repository under analysis points to.
 
 The analysis tools depend on the stack and are optional: without them, the agent reads the code by hand and records the gap in the report.
+
+### Update
+
+In the folder you cloned, get the tags, list them, read in the changelog of the one you want what to do when you move to it, and check it out:
+
+```sh
+git fetch --tags
+git tag --sort=-v:refname
+git show <tag>:CHANGELOG.md
+git checkout <tag>
+scripts/radamanto --version
+```
+
+The symbolic link stays valid. To go back, check out the older tag. A copy that follows `main` moves to a tag with the same commands. Between releases, `--version` on `main` still prints the last one.
+
+Skills already downloaded stay in `~/.cache/radamanto`. When a version pins another commit, `fetch` downloads it to a new folder and does not touch the old one.
 
 ## Use
 

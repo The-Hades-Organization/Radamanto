@@ -1,8 +1,8 @@
-// Consistency checks: index, links, translations and artwork.
+// Consistency checks: index, version, links, translations and artwork.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { problem, type Index } from "./radamanto.mts";
+import { problem, version, type Index } from "./radamanto.mts";
 
 process.chdir(join(import.meta.dirname, ".."));
 const bad: string[] = [];
@@ -25,6 +25,15 @@ if (differ.length) bad.push(`SKILL.md index and skills.json differ: ${differ.sor
 const description = /^description: (.+)$/m.exec(skill)?.[1] ?? "";
 if (!description || description.length > 1024) bad.push(`SKILL.md: description has ${description.length} characters, the limit is 1024`);
 if (description.includes(": ")) bad.push("SKILL.md: ': ' in the description breaks the YAML");
+
+const release = /^## (?!\[Unreleased\]$).*$/m.exec(read("CHANGELOG.md"))?.[0] ?? "";
+if (!release.startsWith(`## [${version}] - `) || !/ - \d{4}-\d\d-\d\d$/.test(release)) {
+  bad.push(`CHANGELOG.md: expected "## [${version}] - <YYYY-MM-DD>" as the last release, found "${release}"`);
+}
+for (const file of ["README.md", "README.pt-BR.md"]) {
+  const tags = Array.from(read(file).matchAll(/^git clone (?:--branch v(\S+))?/gm), (match) => match[1]);
+  if (!tags.length || tags.some((tag) => tag !== version)) bad.push(`${file}: the install command is not for v${version}`);
+}
 
 const headings = (text: string) => text.replace(/^```.*?^```/gms, "").matchAll(/^(#+) (.+)$/gm);
 const anchors = (text: string) => Array.from(headings(text), ([, , title]) =>
