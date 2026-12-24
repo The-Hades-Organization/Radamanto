@@ -15,18 +15,18 @@ for dep in git jq; do command -v "$dep" >/dev/null || die "$(m "missing command 
 
 ids() { jq -r '.skills | keys[]' "$index"; }
 
-# Fills src, root, skill, commit and dir from the id.
+# Fills src, root, skill, entry, commit and dir from the id. The entry is the file the agent reads first.
 load() {
   local row
   row="$(jq -er --arg id "$1" '. as $r | .skills[$id] // empty
-    | [.source, .root, .skill, $r.sources[.source].commit] | @tsv' "$index")" \
+    | [.source, .root, .skill, .entry // "SKILL.md", $r.sources[.source].commit] | @tsv' "$index")" \
     || die "$(m "unknown skill: $1 (see: radamanto list)" "skill desconhecida: $1 (veja: radamanto list)")"
-  IFS=$'\t' read -r src root skill commit <<<"$row"
+  IFS=$'\t' read -r src root skill entry commit <<<"$row"
   dir="$cache/$1@${commit:0:12}"
 }
 
 fetch_one() {
-  local src root skill commit dir
+  local src root skill entry commit dir
   load "$1"
   if [ ! -d "$dir" ]; then
     mkdir -p "$cache"
@@ -37,20 +37,20 @@ fetch_one() {
     git -C "$tmp" sparse-checkout set --no-cone "/$root/" '/LICENSE*'
     git -C "$tmp" fetch -q --depth 1 --filter=blob:none origin "$commit" || die "$1: $(m "could not download" "não baixou") $src@$commit"
     git -C "$tmp" checkout -q --detach "$commit" || die "$1: $(m "checkout failed" "checkout falhou")"
-    [ -f "$tmp/$root/$skill/SKILL.md" ] || die "$1: $(m "no SKILL.md in" "SKILL.md não existe em") $src@$commit"
+    [ -f "$tmp/$root/$skill/$entry" ] || die "$1: $(m "no $entry in" "$entry não existe em") $src@$commit"
     # Another run may have finished first; then its copy is the one that counts.
     mv -T "$tmp" "$dir" 2>/dev/null || [ -d "$dir" ] || die "$1: $(m "could not write to" "não gravou em") $dir"
   fi
   if [ "$(git -C "$dir" rev-parse HEAD)" != "$commit" ] || ! git -C "$dir" diff --quiet HEAD --; then
     die "$1: $(m "the cache was modified; check it and delete" "o cache foi alterado; confira e apague") $dir"
   fi
-  printf '%s\n  SKILL.md: %s\n  baseDir:  %s\n  plugin:   %s\n' "$1" \
-    "$(realpath "$dir/$root/$skill/SKILL.md")" "$(realpath "$dir/$root/$skill")" "$(realpath "$dir/$root")"
+  printf '%s\n  read:     %s\n  baseDir:  %s\n  plugin:   %s\n' "$1" \
+    "$(realpath "$dir/$root/$skill/$entry")" "$(realpath "$dir/$root/$skill")" "$(realpath "$dir/$root")"
 }
 
 # Fetches the upstream HEAD and compares only the skill's folder.
 compare_one() {
-  local mode="$1" id="$2" src root skill commit dir new
+  local mode="$1" id="$2" src root skill entry commit dir new
   load "$id"
   fetch_one "$id" >/dev/null
   git -C "$dir" fetch -q --depth 1 --filter=blob:none origin HEAD || die "$id: $(m "could not query" "não consultou") $src"

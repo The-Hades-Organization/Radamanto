@@ -22,6 +22,8 @@
     "codeql": { "source": "trailofbits/skills", "root": "plugins/static-analysis", "skill": "skills/codeql" },
     "supply-chain-risk-auditor": { "source": "trailofbits/skills", "root": "plugins/supply-chain-risk-auditor", "skill": "skills/supply-chain-risk-auditor" },
     "fp-check": { "source": "trailofbits/skills", "root": "plugins/fp-check", "skill": "skills/fp-check" },
-    "variant-analysis": { "source": "trailofbits/skills", "root": "plugins/variant-analysis", "skill": "skills/variant-analysis" }
+    "variant-analysis": { "source": "trailofbits/skills", "root": "plugins/variant-analysis", "skill": "skills/variant-analysis" },
+    "sharp-edges": { "source": "trailofbits/skills", "root": "plugins/sharp-edges", "skill": "skills/sharp-edges" },
+    "insecure-defaults": { "source": "trailofbits/skills", "root": "plugins/insecure-defaults", "skill": ".", "entry": "README.md" }
   }
 }

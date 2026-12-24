@@ -29,7 +29,7 @@ Talk to the user and write the report in the user's language. Arguments also wor
 <this skill's folder>/scripts/radamanto fetch <id>...
 ```
 
-The command prints three paths. Read the `SKILL.md` it names and follow it inside the current phase, with these adjustments:
+The command prints three paths. Open the file under `read` and follow it inside the current phase, with these adjustments:
 
 - `{baseDir}` and relative paths start at `baseDir`. `${CLAUDE_PLUGIN_ROOT}` is `plugin`.
 - The plugin's agents, commands and hooks are not registered. When the skill names an agent, pass the text of `<plugin>/agents/<name>.md` as a subagent's prompt, or do that work yourself if you have no subagents.
@@ -51,6 +51,8 @@ In a larger repository, start phase 2 with `security-audit` (or `security-review
 | `security-audit` | 2 | sweeping the whole repository; any stack | the full audit takes dozens of agents and hours |
 | `security-review` | 2 | light code sweep | guides for Python and JS only; the rest uses the general method |
 | `differential-review` | 2, 7 | a PR, commit, diff, or your own fix | |
+| `sharp-edges` | 2, 5 | the project is a library, exposes an API or a security setting, or uses cryptography | judges design, not implementation bugs; guides for 11 languages, Rust included |
+| `insecure-defaults` | 2 | the project reads configuration or environment variables, or ships seeded accounts | a workflow you cannot run from the cache: sweep with its `references/*.json` patterns, then judge each hit by the matching `.md` |
 | `semgrep` | 2, 7 | fast static analysis, no build | needs `semgrep` and `uv`; rules vary by language |
 | `codeql` | 2, 7 | data flow across functions | needs `codeql`, `jq` and `uv`; compiled languages may need a build |
 | `supply-chain-risk-auditor` | 2 | npm, PyPI or Go dependencies | needs `uv`; covers no other ecosystem (see `references/stacks.md`) |
@@ -82,6 +84,8 @@ Commit, push, issue and PR only when the user asks. A finding without a fix does
 Keep everything in `${XDG_STATE_HOME:-~/.local/state}/radamanto/<project>/<YYYY-MM-DD-HHMM>/`, outside the repository; `<project>` is the name of the repository's root folder. Keep a `findings.md` there with the id (`R-01`, `R-02`…), state and evidence of each candidate. States: `candidate`, `confirmed`, `fixed`, `awaiting decision` (confirmed, and the fix depends on the owner), `dismissed`, `unverified`.
 
 ### 1. Recon
+
+If the request leaves open what to analyze, whether you may change the code, or where it runs, ask now: up to three questions in one message, each with the default you recommend. What the repository can answer, look up instead.
 
 Read [references/stacks.md](references/stacks.md) and identify every stack from the manifests, including those in subfolders. Run the build and tests for a baseline, and note what they create in the repository so you can remove it at the end. List the entry points for untrusted data, the assets and the trust boundaries.
 
