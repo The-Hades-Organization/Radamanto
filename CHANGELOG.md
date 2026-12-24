@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `radamanto advisories <runtime | id>` reads the ClawSec feed after verifying its signature, and prints the date of the feed.
 - Tests of the script, against a local upstream.
 - CI: tests, consistency of the index, links and translations, and a download of every indexed skill.
+- Link to the website in both READMEs.
 
 ### Changed
 
