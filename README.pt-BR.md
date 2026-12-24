@@ -1,0 +1,89 @@
+<p align="center">
+  <img src="assets/banner.pt-BR.svg" alt="Radamanto: achar, provar, corrigir, atacar de novo. Skill de segurança para agentes, em qualquer stack." width="100%">
+</p>
+
+# Radamanto
+
+[![CI](https://github.com/The-Hades-Organization/Radamanto/actions/workflows/ci.yml/badge.svg)](https://github.com/The-Hades-Organization/Radamanto/actions/workflows/ci.yml)
+[![Licença: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+[English](README.md) · **Português (Brasil)**
+
+A Radamanto é uma skill de segurança para agentes de código. Ela leva um repositório, em qualquer stack, por um ciclo completo: achar vulnerabilidades, provar cada uma com exploração local, corrigir, atacar de novo, procurar novas brechas e escrever um relatório que explica a causa e a correção.
+
+Duas regras sustentam tudo. Um achado só vale com prova, e uma correção só vale quando o mesmo ataque, repetido, falha.
+
+[A skill](SKILL.md) · [Stacks](references/stacks.md) · [Exploração](references/exploitation.md) · [Modelo de relatório](references/report.pt-BR.md) · [Changelog](CHANGELOG.md) · [Como contribuir](CONTRIBUTING.md#contribuindo-com-a-radamanto)
+
+> [!NOTE]
+> A Radamanto ainda não chegou à 1.0. O ciclo rodou de ponta a ponta em dois projetos pequenos de teste, um em Rust e um em Perl, antes de as instruções serem revisadas e traduzidas. Ela ainda não foi testada num repositório grande, nem com CodeQL ou Strix.
+
+## Instalar
+
+```sh
+git clone https://github.com/The-Hades-Organization/Radamanto.git
+mkdir -p ~/.claude/skills
+ln -s "$PWD/Radamanto" ~/.claude/skills/radamanto
+```
+
+O caminho acima é o do Claude Code. Em outro agente, crie o link na pasta em que ele procura skills, ou peça para ele ler o `SKILL.md`.
+
+Você precisa de Linux com `bash` 4 ou mais novo, `git` e `jq`. As ferramentas de análise dependem da stack e são opcionais: sem elas, o agente lê o código à mão e registra a lacuna no relatório.
+
+## Usar
+
+| Comando | O que faz |
+|---|---|
+| `/radamanto auditar` | O ciclo completo: acha, prova, corrige, ataca de novo e relata |
+| `/radamanto auditar --so-analise` | Acha e prova, sem mexer no código |
+| `/radamanto revisar <PR ou diff>` | Revisa a segurança de uma mudança |
+| `/radamanto confirmar <achado>` | Diz se uma suspeita é real |
+| `/radamanto corrigir <achado>` | Corrige uma vulnerabilidade conhecida e testa a correção |
+| `/radamanto deps`, `ci`, `ameacas` | Dependências, workflows de CI ou modelo de ameaças |
+| `/radamanto skill <caminho>` | Avalia uma skill de agente antes de você instalar |
+
+Você também pode pedir com as suas palavras, em português ou inglês. O relatório vem no idioma em que você escreve.
+
+## O ciclo
+
+| Fase | O que sai dela |
+|---|---|
+| 1. Reconhecer | Stacks, pontos de entrada, fronteiras de confiança e o resultado dos testes antes de qualquer mudança |
+| 2. Buscar | Candidatos vindos da leitura do código, da análise estática e das dependências |
+| 3. Revisar | Falsos positivos descartados, cada um com o motivo |
+| 4. Explorar | Um script que prova cada achado contra uma cópia local |
+| 5. Corrigir | A causa raiz corrigida, com um teste de regressão que falha no código antigo |
+| 6. Atacar de novo | O ataque original repetido, e tentativas de contornar a correção |
+| 7. Novas brechas | A mesma falha procurada no resto do código, e a própria correção revisada |
+| 8. Relatar | Causa, exploração, correção e novo ataque de cada achado, mais o que não foi coberto |
+
+O relatório e as provas ficam em `~/.local/state/radamanto/`, fora do repositório analisado.
+
+O agente pergunta antes de atacar algo que não seja uma cópia local, enviar código para fora da máquina, rodar algo pago ou instalar ferramentas. Ele só faz commit quando você pede.
+
+## Qualquer stack
+
+O [references/stacks.md](references/stacks.md) liga as stacks comuns às ferramentas de auditoria, análise estática e fuzzing. Para uma stack fora da tabela, ele dá um método que parte dos pontos sensíveis da linguagem. O projeto de teste em Perl era um desses casos.
+
+## Skills indexadas
+
+A profundidade de cada fase vem de 14 skills de terceiros, da Cloudflare, Trail of Bits, Sentry, OpenAI, Strix, Superagent e Addy Osmani. A Radamanto não copia nenhuma: o [`skills.json`](skills.json) registra a origem e o commit, e o script baixa cada uma quando uma fase precisa dela.
+
+```sh
+scripts/radamanto list          # origem, commit e licença
+scripts/radamanto fetch <id>    # baixa no commit fixado
+scripts/radamanto outdated      # o que mudou no upstream
+scripts/radamanto diff <id>     # a mudança desde o commit fixado
+```
+
+O agente segue o texto dessas skills, então o commit fixado evita que uma mudança no upstream entre sem revisão. As versões atuais foram consultadas para montar o índice, mas não lidas por inteiro nem auditadas. Para atualizar uma, veja o [CONTRIBUTING.md](CONTRIBUTING.md#updating-an-indexed-skill).
+
+## O nome
+
+Radamanto foi um legislador de Creta e virou um dos três juízes do submundo grego, com Minos e Éaco. Na *Eneida*, ele faz os mortos confessarem o que esconderam em vida.
+
+O carneiro vem do juramento dele. Segundo a [Suda](https://www.cs.uky.edu/~raphael/sol/sol-entries/lambda/93), um léxico bizantino, ele foi o primeiro a proibir que se jurasse pelos deuses, e mandou jurar pelo ganso, pelo cão e pelo carneiro. Em grego, *krios* é tanto o carneiro quanto o aríete. A Radamanto não aceita nada por fé, e bate de novo no mesmo muro.
+
+## Licença
+
+[MIT](LICENSE). Cada skill indexada mantém a licença da origem, inclusive a CC-BY-SA-4.0 das skills da Trail of Bits.

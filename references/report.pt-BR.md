@@ -1,6 +1,6 @@
 # Modelo de relatório
 
-O leitor é o dono do projeto e não acompanhou a execução. Escreva no idioma do usuário. Apague as seções que não se aplicam.
+O leitor é o dono do projeto e não acompanhou a execução. Versão em português de [report.md](report.md). Estados: `confirmed` é confirmado, `fixed` é corrigido, `awaiting decision` é aguarda decisão, `dismissed` é descartado, `unverified` é não verificado. Apague as seções que não se aplicam.
 
 ````markdown
 # Relatório de segurança: <projeto>
@@ -8,7 +8,7 @@ O leitor é o dono do projeto e não acompanhou a execução. Escreva no idioma 
 - **Data e commit analisado:** <data>, `<sha>`
 - **Escopo:** <o que foi pedido>
 - **Stacks:** <lista>
-- **Resultado:** <n> confirmados (<n> corrigidos, <n> abertos), <n> não verificados, <n> descartados
+- **Resultado:** <n> confirmados (<n> corrigidos, <n> aguardam decisão), <n> não verificados, <n> descartados
 
 <Dois ou três parágrafos: o risco principal, o que mudou e o que o dono precisa decidir ou fazer.>
 
@@ -24,7 +24,7 @@ O leitor é o dono do projeto e não acompanhou a execução. Escreva no idioma 
 
 **O que causava.** <Causa raiz: a suposição errada no código e o caminho do dado até o ponto sensível, com o trecho relevante.>
 
-**Como foi explorado.** <Pré-condições, passos, comando e saída resumida. Aponte para `provas/R-01/`.>
+**Como foi explorado.** <Pré-condições, passos, comando e saída resumida. Aponte para `proofs/R-01/`.>
 
 **Correção.** <O que mudou, em quais arquivos, por que resolve a causa, e a alternativa descartada se houver.>
 

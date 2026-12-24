@@ -1,0 +1,43 @@
+# Contributing to Radamanto
+
+**English** · [Português (Brasil)](#contribuindo-com-a-radamanto)
+
+Issues and pull requests are welcome in English or Brazilian Portuguese. Security problems go through [SECURITY.md](SECURITY.md).
+
+## Development
+
+[AGENTS.md](AGENTS.md) has the layout and the conventions. These are the commands CI runs:
+
+```sh
+shellcheck scripts/radamanto scripts/check.sh
+scripts/check.sh
+scripts/radamanto fetch --all
+```
+
+A change to the instructions needs a real run: give the skill to an agent with no other context, on a small project with a planted flaw, a variant of it, and a safe piece of code that looks like the flaw. Say in the pull request what the agent found, and where the instructions confused it.
+
+## Updating an indexed skill
+
+1. Run `scripts/radamanto outdated` to see what changed.
+2. Read `scripts/radamanto diff <id>` for every indexed skill of that source. The agent will follow this text, so look for new commands, network access and instructions that go beyond the skill's purpose.
+3. Change the source's `commit` in `skills.json`, and its row in the `SKILL.md` index if its limits changed.
+
+## Adding a skill
+
+Add it to `skills.json` and to the index in `SKILL.md`, with its phase, when to use it and its limits. It must cover something no indexed skill does. Vet it first with the `skill-security` skill.
+
+By contributing you agree that your contribution is licensed under the [MIT License](LICENSE).
+
+---
+
+# Contribuindo com a Radamanto
+
+Issues e pull requests são bem-vindos em português ou inglês. Problemas de segurança vão pelo [SECURITY.md](SECURITY.md).
+
+- **Desenvolvimento:** o [AGENTS.md](AGENTS.md) traz a organização e as convenções. Os comandos do CI estão na seção em inglês acima.
+- **Mudança nas instruções:** precisa de uma execução real. Dê a skill a um agente sem outro contexto, num projeto pequeno com uma falha plantada, uma variante dela e um trecho seguro que pareça a falha. Conte na PR o que ele achou e onde as instruções o confundiram.
+- **Atualizar uma skill indexada:** rode `scripts/radamanto outdated`, leia o `scripts/radamanto diff <id>` de cada skill daquela origem e troque o `commit` em `skills.json`. O agente vai seguir esse texto: procure comandos novos, acesso à rede e instruções que fujam do propósito da skill.
+- **Incluir uma skill:** acrescente-a ao `skills.json` e ao índice do `SKILL.md`, com fase, quando usar e limites. Ela precisa cobrir algo que nenhuma outra cobre. Avalie-a antes com a `skill-security`.
+- **Idiomas:** atualize os dois READMEs juntos, e os dois modelos de relatório também.
+
+Ao contribuir, você concorda que sua contribuição fica sob a [licença MIT](LICENSE).
