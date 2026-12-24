@@ -23,7 +23,7 @@ Duas regras sustentam tudo. Um achado só vale com prova, e uma correção só v
 ```sh
 git clone --branch v0.1.0 https://github.com/The-Hades-Organization/Radamanto.git
 mkdir -p ~/.claude/skills
-ln -s "$PWD/Radamanto" ~/.claude/skills/radamanto
+ln -sn "$PWD/Radamanto" ~/.claude/skills/radamanto
 ```
 
 O caminho acima é o do Claude Code. Em outro agente, crie o link na pasta em que ele procura skills, ou peça para ele ler o `SKILL.md`.
@@ -36,16 +36,17 @@ As ferramentas de análise dependem da stack e são opcionais: sem elas, o agent
 
 ### Atualizar
 
-O [changelog](CHANGELOG.md) diz o que cada versão muda e o que fazer ao passar para ela. Na pasta que você clonou, baixe as tags, liste e escolha a que você quer:
+Na pasta que você clonou, baixe as tags, liste, leia no changelog da que você quer o que fazer ao passar para ela, e faça o checkout:
 
 ```sh
 git fetch --tags
 git tag --sort=-v:refname
+git show <tag>:CHANGELOG.md
 git checkout <tag>
 scripts/radamanto --version
 ```
 
-O link simbólico continua valendo. Para voltar, faça o checkout da tag anterior. Uma cópia que acompanha a `main` passa para uma tag com os mesmos comandos.
+O link simbólico continua valendo. Para voltar, faça o checkout da tag anterior. Uma cópia que acompanha a `main` passa para uma tag com os mesmos comandos. Entre uma versão e outra, o `--version` na `main` ainda mostra a última.
 
 As skills já baixadas ficam em `~/.cache/radamanto`. Quando uma versão fixa outro commit, o `fetch` baixa para uma pasta nova e não mexe na antiga.
 

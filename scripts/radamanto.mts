@@ -7,7 +7,7 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSyn
 import { homedir } from "node:os";
 import { join, resolve, sep } from "node:path";
 
-// The release this copy is. `check.mts` compares it with CHANGELOG.md and the READMEs.
+// The last release; commits of `main` after it keep the number. `check.mts` compares it with CHANGELOG.md and the READMEs.
 export const version = "0.1.0";
 
 type Source = { commit: string; license: string };

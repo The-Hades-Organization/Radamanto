@@ -8,7 +8,7 @@ Radamanto tells an agent to run attacks and to follow third-party instructions, 
 
 Report it privately to the maintainer, [@HadsonRamalho](https://github.com/HadsonRamalho), or through **Security → Report a vulnerability** on this repository when that option is available. Please do not open a public issue about it.
 
-Include the version or commit, the instruction or command involved, and what happened.
+Include the version, or the commit if your copy follows `main`, the instruction or command involved, and what happened.
 
 ## What is in scope
 
@@ -32,7 +32,7 @@ Include the version or commit, the instruction or command involved, and what hap
 
 A Radamanto manda um agente executar ataques e seguir instruções de terceiros, então uma falha nela pode causar dano na máquina em que roda.
 
-**Como relatar.** Em particular para quem mantém o projeto, [@HadsonRamalho](https://github.com/HadsonRamalho), ou por **Security → Report a vulnerability** neste repositório, quando a opção estiver disponível. Não abra issue pública. Inclua a versão ou o commit, a instrução ou o comando envolvido e o que aconteceu.
+**Como relatar.** Em particular para quem mantém o projeto, [@HadsonRamalho](https://github.com/HadsonRamalho), ou por **Security → Report a vulnerability** neste repositório, quando a opção estiver disponível. Não abra issue pública. Inclua a versão, ou o commit se a sua cópia acompanha a `main`, a instrução ou o comando envolvido e o que aconteceu.
 
 **No escopo.** Instrução que leve o agente a atacar algo que não seja uma cópia local, enviar código para fora ou gastar dinheiro sem perguntar; conteúdo de um repositório analisado que assuma o controle do agente por causa do texto da skill; o `scripts/radamanto` baixar algo diferente do commit fixado, aceitar a pasta de uma skill que não confere com o `tree`, ou executar um comando vindo de um download, do cache ou do repositório analisado; uma skill indexada que seja maliciosa no commit fixado.
 

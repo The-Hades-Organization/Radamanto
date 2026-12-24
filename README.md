@@ -23,7 +23,7 @@ Two rules hold it together. A finding counts only with proof, and a fix counts o
 ```sh
 git clone --branch v0.1.0 https://github.com/The-Hades-Organization/Radamanto.git
 mkdir -p ~/.claude/skills
-ln -s "$PWD/Radamanto" ~/.claude/skills/radamanto
+ln -sn "$PWD/Radamanto" ~/.claude/skills/radamanto
 ```
 
 The path above is for Claude Code. For another agent, link the folder where it looks for skills, or tell it to read `SKILL.md`.
@@ -36,16 +36,17 @@ The analysis tools depend on the stack and are optional: without them, the agent
 
 ### Update
 
-The [changelog](CHANGELOG.md) says what each version changes and what to do when you move to it. In the folder you cloned, get the tags, list them and check out the one you want:
+In the folder you cloned, get the tags, list them, read in the changelog of the one you want what to do when you move to it, and check it out:
 
 ```sh
 git fetch --tags
 git tag --sort=-v:refname
+git show <tag>:CHANGELOG.md
 git checkout <tag>
 scripts/radamanto --version
 ```
 
-The symbolic link stays valid. To go back, check out the older tag. A copy that follows `main` moves to a tag with the same commands.
+The symbolic link stays valid. To go back, check out the older tag. A copy that follows `main` moves to a tag with the same commands. Between releases, `--version` on `main` still prints the last one.
 
 Skills already downloaded stay in `~/.cache/radamanto`. When a version pins another commit, `fetch` downloads it to a new folder and does not touch the old one.
 

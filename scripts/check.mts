@@ -26,10 +26,13 @@ const description = /^description: (.+)$/m.exec(skill)?.[1] ?? "";
 if (!description || description.length > 1024) bad.push(`SKILL.md: description has ${description.length} characters, the limit is 1024`);
 if (description.includes(": ")) bad.push("SKILL.md: ': ' in the description breaks the YAML");
 
-const released = /^## \[(\d[^\]]*)\] - \d{4}-\d\d-\d\d$/m.exec(read("CHANGELOG.md"))?.[1];
-if (released !== version) bad.push(`CHANGELOG.md: the last release is ${released}, and scripts/radamanto.mts says ${version}`);
+const release = /^## (?!\[Unreleased\]$).*$/m.exec(read("CHANGELOG.md"))?.[0] ?? "";
+if (!release.startsWith(`## [${version}] - `) || !/ - \d{4}-\d\d-\d\d$/.test(release)) {
+  bad.push(`CHANGELOG.md: expected "## [${version}] - <YYYY-MM-DD>" as the last release, found "${release}"`);
+}
 for (const file of ["README.md", "README.pt-BR.md"]) {
-  if (!read(file).includes(`git clone --branch v${version} `)) bad.push(`${file}: the install command is not for v${version}`);
+  const tags = Array.from(read(file).matchAll(/^git clone (?:--branch v(\S+))?/gm), (match) => match[1]);
+  if (!tags.length || tags.some((tag) => tag !== version)) bad.push(`${file}: the install command is not for v${version}`);
 }
 
 const headings = (text: string) => text.replace(/^```.*?^```/gms, "").matchAll(/^(#+) (.+)$/gm);
