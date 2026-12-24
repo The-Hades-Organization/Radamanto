@@ -20,6 +20,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - run: shellcheck scripts/radamanto scripts/check.sh
-      - run: scripts/check.sh
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22.18.0 # the oldest version the scripts support
+      - run: node --test scripts/radamanto.test.mts
+      - run: node scripts/check.mts
       - run: scripts/radamanto fetch --all

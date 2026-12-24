@@ -9,21 +9,21 @@
     "trailofbits/skills": { "commit": "c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5", "license": "CC-BY-SA-4.0" }
   },
   "skills": {
-    "security-audit": { "source": "cloudflare/security-audit-skill", "root": "skills/security-audit", "skill": "." },
-    "security-and-hardening": { "source": "addyosmani/agent-skills", "root": "skills/security-and-hardening", "skill": "." },
-    "security-review": { "source": "getsentry/skills", "root": "skills/security-review", "skill": "." },
-    "penetration-testing-with-strix": { "source": "usestrix/strix", "root": "skills/penetration-testing-with-strix", "skill": "." },
-    "security-best-practices": { "source": "openai/skills", "root": "skills/.curated/security-best-practices", "skill": "." },
-    "security-threat-model": { "source": "openai/skills", "root": "skills/.curated/security-threat-model", "skill": "." },
-    "skill-security": { "source": "superagent-ai/skills", "root": "skills/skill-security", "skill": "." },
-    "ci-cd-security": { "source": "superagent-ai/skills", "root": "skills/ci-cd-security", "skill": "." },
-    "differential-review": { "source": "trailofbits/skills", "root": "plugins/differential-review", "skill": "skills/differential-review" },
-    "semgrep": { "source": "trailofbits/skills", "root": "plugins/static-analysis", "skill": "skills/semgrep" },
-    "codeql": { "source": "trailofbits/skills", "root": "plugins/static-analysis", "skill": "skills/codeql" },
-    "supply-chain-risk-auditor": { "source": "trailofbits/skills", "root": "plugins/supply-chain-risk-auditor", "skill": "skills/supply-chain-risk-auditor" },
-    "fp-check": { "source": "trailofbits/skills", "root": "plugins/fp-check", "skill": "skills/fp-check" },
-    "variant-analysis": { "source": "trailofbits/skills", "root": "plugins/variant-analysis", "skill": "skills/variant-analysis" },
-    "sharp-edges": { "source": "trailofbits/skills", "root": "plugins/sharp-edges", "skill": "skills/sharp-edges" },
-    "insecure-defaults": { "source": "trailofbits/skills", "root": "plugins/insecure-defaults", "skill": ".", "entry": "README.md" }
+    "security-audit": { "source": "cloudflare/security-audit-skill", "root": "skills/security-audit", "tree": "bf3bd9717224b862e74f370be9d34b163c6e3d67", "skill": "." },
+    "security-and-hardening": { "source": "addyosmani/agent-skills", "root": "skills/security-and-hardening", "tree": "a15aacb706c53726989d400277d6d68e803fa980", "skill": "." },
+    "security-review": { "source": "getsentry/skills", "root": "skills/security-review", "tree": "7806c573500d4d254edb421542307b5b33b6a804", "skill": "." },
+    "penetration-testing-with-strix": { "source": "usestrix/strix", "root": "skills/penetration-testing-with-strix", "tree": "86746c362cd6e105042d307438fcca52f3615651", "skill": "." },
+    "security-best-practices": { "source": "openai/skills", "root": "skills/.curated/security-best-practices", "tree": "349d45885fd3e432e7d0e5c6e21a2a712db158ef", "skill": "." },
+    "security-threat-model": { "source": "openai/skills", "root": "skills/.curated/security-threat-model", "tree": "455ed2d898ef7d1e8836898f07be3a7d2c3f38d2", "skill": "." },
+    "skill-security": { "source": "superagent-ai/skills", "root": "skills/skill-security", "tree": "a91ee8c244f2ec44c7e8bae425065d6f2ee469e8", "skill": "." },
+    "ci-cd-security": { "source": "superagent-ai/skills", "root": "skills/ci-cd-security", "tree": "23a984cd0aed845df207481e70ddc9e17129fbf3", "skill": "." },
+    "differential-review": { "source": "trailofbits/skills", "root": "plugins/differential-review", "tree": "cca619df7d2e84f56695ddb3813565b0e0886460", "skill": "skills/differential-review" },
+    "semgrep": { "source": "trailofbits/skills", "root": "plugins/static-analysis", "tree": "7d51c070edcfd573c86221e24e70e670658b482d", "skill": "skills/semgrep" },
+    "codeql": { "source": "trailofbits/skills", "root": "plugins/static-analysis", "tree": "7d51c070edcfd573c86221e24e70e670658b482d", "skill": "skills/codeql" },
+    "supply-chain-risk-auditor": { "source": "trailofbits/skills", "root": "plugins/supply-chain-risk-auditor", "tree": "e4bf3afde50db950f7a760bb704c6d8a22e7f113", "skill": "skills/supply-chain-risk-auditor" },
+    "fp-check": { "source": "trailofbits/skills", "root": "plugins/fp-check", "tree": "bccea72ede5f7ea4ea864368b427a815477dec66", "skill": "skills/fp-check" },
+    "variant-analysis": { "source": "trailofbits/skills", "root": "plugins/variant-analysis", "tree": "67b3b05fd0e7c27f40d45655b3c09ef95c546af3", "skill": "skills/variant-analysis" },
+    "sharp-edges": { "source": "trailofbits/skills", "root": "plugins/sharp-edges", "tree": "55bb36675befa02389c9cebe50716e8bc133ab7e", "skill": "skills/sharp-edges" },
+    "insecure-defaults": { "source": "trailofbits/skills", "root": "plugins/insecure-defaults", "tree": "199a0f22b1e8c93007245aed38c146cd9c9e31dd", "skill": ".", "entry": "README.md" }
   }
 }

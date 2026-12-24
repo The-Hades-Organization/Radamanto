@@ -28,14 +28,11 @@ Use the table to choose the phase 2 tools. Prefer what the project already uses.
 [ClawSec](https://github.com/prompt-security/clawsec), by Prompt Security, publishes a signed feed of advisories about agent runtimes. It includes GitHub advisories without a CVE and records that OSV may not have. The query downloads the whole feed and sends nothing about the project.
 
 ```sh
-feed=https://clawsec.prompt.security/advisories
-key=https://raw.githubusercontent.com/prompt-security/clawsec/8f2c44cf7cb172172144e9bea25f226d5c492f78/advisories/feed-signing-public.pem
-curl -fsS "$feed/feed.json" -o feed.json && curl -fsS "$feed/feed.json.sig" | openssl base64 -d -A > feed.sig && curl -fsS "$key" -o feed.pem
-openssl pkeyutl -verify -pubin -inkey feed.pem -sigfile feed.sig -rawin -in feed.json &&
-  jq -r --arg p hermes '.advisories[] | select(.platforms // [] | index($p)) | [.id, .severity, .title] | @tsv' feed.json
+<this skill's folder>/scripts/radamanto advisories hermes            # id, severity and title of each advisory for the runtime
+<this skill's folder>/scripts/radamanto advisories CVE-2026-156522   # the whole advisory
 ```
 
-Use the feed only if the signature verifies. An entry that names the runtime is a candidate, not a finding: `affected` is often `*`, so compare the version in the project with the text of the advisory.
+The command prints an advisory only if the feed's signature verifies. No output means no advisory for that name; the feed writes names in lowercase. If it fails, record the gap. An entry that names the runtime is a candidate, not a finding: `affected` is often `*`, so compare the version in the project with the text of the advisory.
 
 ## A stack outside the table
 
@@ -48,23 +45,22 @@ Use the feed only if the signature verifies. An entry that names the runtime is 
 
 ## Proof as an outside package
 
-A model to adapt, in Cargo. `run.sh` takes the target's path, so the same proof runs on the old code and on the fixed one:
+A model to adapt, in Cargo. The attack and the control are in `src/main.rs`, and this is the `Cargo.toml`:
 
-```sh
-#!/usr/bin/env bash
-set -euo pipefail
-target=$(realpath "$1"); cd "$(dirname "$0")"
-cat > Cargo.toml <<EOF
+```toml
 [package]
 name = "proof"
 version = "0.0.0"
 edition = "2021"
 [workspace]
 [dependencies]
-some-crate = { path = "$target/crates/some-crate" }
-EOF
-cp "$target/Cargo.lock" .   # same dependency versions as the target
-CARGO_TARGET_DIR="$PWD/target" cargo run --quiet   # the attack and the control are in src/main.rs
+some-crate = { path = "<target>/crates/some-crate" }
+```
+
+`<target>` is an absolute path, and appears only on that line: to attack the fixed code, change it and leave the rest of the proof as it was. Copy the target's lockfile before each run, to get the same dependency versions:
+
+```sh
+cp <target>/Cargo.lock . && cargo run --quiet
 ```
 
 The empty `[workspace]` keeps Cargo from attaching the proof to a workspace above it. Cargo ignores the target's `[patch]` and `[profile]` here: copy them if the target has them. A build error exits with 101, which is neither result of the proof.

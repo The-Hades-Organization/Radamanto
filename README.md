@@ -28,7 +28,11 @@ ln -s "$PWD/Radamanto" ~/.claude/skills/radamanto
 
 The path above is for Claude Code. For another agent, link the folder where it looks for skills, or tell it to read `SKILL.md`.
 
-You need Linux with `bash` 4 or newer, `git` and `jq`. The analysis tools depend on the stack and are optional: without them, the agent reads the code by hand and records the gap in the report.
+You need Linux with [Node](https://nodejs.org) 22.18 or newer and `git` 2.35 or newer. There is nothing to build or install with npm: Node runs the source you cloned.
+
+Bun also works, as `bun --config=/dev/null --no-env-file scripts/radamanto <command>`. Keep both options: without them, Bun runs code that a `bunfig.toml` in the repository under analysis points to.
+
+The analysis tools depend on the stack and are optional: without them, the agent reads the code by hand and records the gap in the report.
 
 ## Use
 
@@ -67,7 +71,7 @@ The agent asks before attacking anything that is not a local copy, sending code 
 
 ## Indexed skills
 
-The depth of each phase comes from 16 third-party skills, by Cloudflare, Trail of Bits, Sentry, OpenAI, Strix, Superagent and Addy Osmani. Radamanto does not copy them: [`skills.json`](skills.json) records the source and the commit, and the script downloads each one when a phase needs it.
+The depth of each phase comes from 16 third-party skills, by Cloudflare, Trail of Bits, Sentry, OpenAI, Strix, Superagent and Addy Osmani. Radamanto does not copy them: [`skills.json`](skills.json) records the source, the commit and the hash of the folder, and the script downloads each one when a phase needs it.
 
 ```sh
 scripts/radamanto list          # source, commit and license
@@ -75,6 +79,8 @@ scripts/radamanto fetch <id>    # download at the pinned commit
 scripts/radamanto outdated      # what changed upstream
 scripts/radamanto diff <id>     # the change since the pinned commit
 ```
+
+`fetch` recalculates the hash from the files on disk each time, and refuses a download or a cached copy that does not match.
 
 The agent follows the text of those skills, so the pinned commit keeps an upstream change from coming in unreviewed. The current versions were consulted to build the index, not read in full or audited. To update one, see [CONTRIBUTING.md](CONTRIBUTING.md#updating-an-indexed-skill).
 

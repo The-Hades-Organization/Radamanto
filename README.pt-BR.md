@@ -28,7 +28,11 @@ ln -s "$PWD/Radamanto" ~/.claude/skills/radamanto
 
 O caminho acima é o do Claude Code. Em outro agente, crie o link na pasta em que ele procura skills, ou peça para ele ler o `SKILL.md`.
 
-Você precisa de Linux com `bash` 4 ou mais novo, `git` e `jq`. As ferramentas de análise dependem da stack e são opcionais: sem elas, o agente lê o código à mão e registra a lacuna no relatório.
+Você precisa de Linux com [Node](https://nodejs.org) 22.18 ou mais novo e `git` 2.35 ou mais novo. Não há nada para compilar nem instalar com npm: o Node roda o código que você clonou.
+
+O Bun também serve, com `bun --config=/dev/null --no-env-file scripts/radamanto <comando>`. Mantenha as duas opções: sem elas, o Bun executa o código indicado por um `bunfig.toml` no repositório analisado.
+
+As ferramentas de análise dependem da stack e são opcionais: sem elas, o agente lê o código à mão e registra a lacuna no relatório.
 
 ## Usar
 
@@ -67,7 +71,7 @@ O [references/stacks.md](references/stacks.md) liga as stacks comuns às ferrame
 
 ## Skills indexadas
 
-A profundidade de cada fase vem de 16 skills de terceiros, da Cloudflare, Trail of Bits, Sentry, OpenAI, Strix, Superagent e Addy Osmani. A Radamanto não copia nenhuma: o [`skills.json`](skills.json) registra a origem e o commit, e o script baixa cada uma quando uma fase precisa dela.
+A profundidade de cada fase vem de 16 skills de terceiros, da Cloudflare, Trail of Bits, Sentry, OpenAI, Strix, Superagent e Addy Osmani. A Radamanto não copia nenhuma: o [`skills.json`](skills.json) registra a origem, o commit e o hash da pasta, e o script baixa cada uma quando uma fase precisa dela.
 
 ```sh
 scripts/radamanto list          # origem, commit e licença
@@ -75,6 +79,8 @@ scripts/radamanto fetch <id>    # baixa no commit fixado
 scripts/radamanto outdated      # o que mudou no upstream
 scripts/radamanto diff <id>     # a mudança desde o commit fixado
 ```
+
+O `fetch` recalcula o hash a partir dos arquivos no disco a cada vez, e recusa um download ou uma cópia em cache que não confira.
 
 O agente segue o texto dessas skills, então o commit fixado evita que uma mudança no upstream entre sem revisão. As versões atuais foram consultadas para montar o índice, mas não lidas por inteiro nem auditadas. Para atualizar uma, veja o [CONTRIBUTING.md](CONTRIBUTING.md#updating-an-indexed-skill).
 

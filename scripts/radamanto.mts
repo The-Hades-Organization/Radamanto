@@ -1,0 +1,321 @@
+// Downloads and checks the skills indexed in skills.json, always at the pinned commit.
+// What comes from the network and what is in the cache are untrusted: nothing there runs, and `fetch` accepts a folder
+// only if its git tree hash, computed from the files on disk, is the one in skills.json.
+import { spawn, type ChildProcess } from "node:child_process";
+import { createHash, verify } from "node:crypto";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join, resolve, sep } from "node:path";
+
+type Source = { commit: string; license: string };
+type Entry = { source: string; root: string; tree: string; skill: string; entry?: string };
+export type Index = { sources: Record<string, Source>; skills: Record<string, Entry> };
+type Skill = Required<Entry> & { id: string; commit: string; dir: string };
+
+const env = process.env;
+const pt = (env.LC_ALL || env.LC_MESSAGES || env.LANG || "").startsWith("pt");
+// m("english", "português"): picks the message for the locale.
+const m = (english: string, portuguese: string) => (pt ? portuguese : english);
+const indexFile = join(import.meta.dirname, "..", "skills.json");
+const cache = resolve(env.RADAMANTO_CACHE || join(env.XDG_CACHE_HOME || join(homedir(), ".cache"), "radamanto"));
+const seconds = Number(env.RADAMANTO_TIMEOUT) || 120;
+const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+// Shows control and invisible characters as \u{…}: they could hide text from the reader or drive the terminal.
+export const visible = (text: string) =>
+  text.replace(/(?!\t|\r?\n)[\p{Cc}\p{Cf}]/gu, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`);
+
+// ---- Index
+
+const hash = /^[0-9a-f]{40}$/;
+const inside = (path: unknown) => typeof path === "string" && /^[\w.][\w./-]*$/.test(path) && !path.split("/").includes("..");
+
+// Says what is wrong with a skill's entry in the index, or returns undefined.
+export function problem(index: Index, id: string): string | undefined {
+  const s = index.skills[id];
+  if (!/^[\w-]+$/.test(id)) return "id";
+  if (!/^\w[\w.-]*\/\w[\w.-]*$/.test(s.source)) return "source";
+  if (!hash.test(index.sources[s.source]?.commit)) return "commit";
+  if (!inside(s.root) || s.root.startsWith(".")) return "root";
+  if (!inside(s.skill)) return "skill";
+  if (s.entry !== undefined && !inside(s.entry)) return "entry";
+  if (!hash.test(s.tree)) return "tree";
+}
+
+function readIndex(): Index {
+  try {
+    return JSON.parse(readFileSync(indexFile, "utf8"));
+  } catch (error) {
+    throw new Error(`skills.json: ${reason(error)}`);
+  }
+}
+
+function load(index: Index, id: string): Skill {
+  if (!Object.hasOwn(index.skills, id)) {
+    throw new Error(m(`unknown skill: ${id} (see: radamanto list)`, `skill desconhecida: ${id} (veja: radamanto list)`));
+  }
+  const s = index.skills[id], wrong = problem(index, id);
+  // `tree` exists to fill in that field, so it cannot require it.
+  if (wrong && wrong !== "tree") throw new Error(`skills.json: ${id}: ${m("invalid", "inválido")}: ${wrong}`);
+  const { commit } = index.sources[s.source];
+  return { entry: "SKILL.md", ...s, id, commit, dir: join(cache, `${id}@${commit.slice(0, 12)}`) };
+}
+
+// ---- Processes and temporary folders, all gone when this process ends
+
+const running = new Set<ChildProcess>();
+const temporary = new Set<string>();
+
+function kill(child: ChildProcess) {
+  try { process.kill(-child.pid!, "SIGKILL"); } catch { /* already ended */ }
+}
+
+function cleanUp() {
+  for (const child of running) kill(child);
+  for (const dir of temporary) rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+}
+
+function temporaryFolder(): string {
+  mkdirSync(cache, { recursive: true });
+  const dir = mkdtempSync(join(cache, ".tmp."));
+  temporary.add(dir);
+  return dir;
+}
+
+// Git sees no GIT_* of the caller (GIT_DIR would point it at the user's repository) and no configuration file of the
+// user or the system, because hooks, filters and fsmonitor are commands. It never asks for a credential.
+const clean = Object.fromEntries(Object.entries(env).filter(([name]) => !name.startsWith("GIT_")));
+const gitEnv: NodeJS.ProcessEnv = {
+  ...clean, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_ATTR_NOSYSTEM: "1",
+  GIT_TERMINAL_PROMPT: "0", GIT_ASKPASS: "", GIT_ALLOW_PROTOCOL: "https",
+};
+
+// Runs in its own process group, so that ending it also ends the programs git calls.
+function git(args: string[], extra: NodeJS.ProcessEnv = gitEnv): Promise<string> {
+  return new Promise((done, fail) => {
+    const child = spawn("git", args, { env: extra, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+    const out: Buffer[] = [], err: Buffer[] = [];
+    let late = false;
+    running.add(child);
+    const timer = setTimeout(() => { late = true; kill(child); }, seconds * 1000);
+    const end = () => { clearTimeout(timer); running.delete(child); };
+    child.stdout.on("data", (data) => out.push(data));
+    child.stderr.on("data", (data) => err.push(data));
+    child.on("error", (error: NodeJS.ErrnoException) => {
+      end();
+      fail(error.code === "ENOENT" ? new Error(m("missing command 'git'", "falta o comando 'git'")) : error);
+    });
+    child.on("close", (code) => {
+      end();
+      if (code === 0) done(Buffer.concat(out).toString());
+      else fail(new Error(late ? m(`no answer in ${seconds}s`, `sem resposta em ${seconds}s`) : Buffer.concat(err).toString().trim() || `git: ${code}`));
+    });
+  });
+}
+
+// The proxy and the certificate file are the two settings of the user that a download may need.
+let network: Promise<NodeJS.ProcessEnv> | undefined;
+const networkEnv = () => (network ??= (async () => {
+  const found: string[][] = [];
+  for (const scope of ["--system", "--global"]) {
+    const out = await git(["config", scope, "--includes", "-z", "--get-regexp", "^http\\.(proxy|sslcainfo)$"], clean).catch(() => "");
+    for (const row of out.split("\0")) if (row.includes("\n")) found.push([row.slice(0, row.indexOf("\n")), row.slice(row.indexOf("\n") + 1)]);
+  }
+  const result: NodeJS.ProcessEnv = { ...gitEnv, GIT_CONFIG_COUNT: String(found.length) };
+  found.forEach(([key, value], i) => { result[`GIT_CONFIG_KEY_${i}`] = key; result[`GIT_CONFIG_VALUE_${i}`] = value; });
+  return result;
+})());
+
+// ---- The skill's folder
+
+const object = (type: string, body: Buffer) => createHash("sha1").update(`${type} ${body.length}\0`).update(body).digest();
+
+// The hash git gives to a folder, from what is on disk: a file that is new, missing, renamed, changed or with another
+// mode changes the result. An empty folder also does, since git has none; a submodule arrives as one. Names are bytes.
+export function treeHash(dir: string | Buffer, top = realpathSync(dir)): Buffer {
+  const rows = readdirSync(dir, { encoding: "buffer" }).map((name) => {
+    const path = Buffer.concat([Buffer.from(dir), Buffer.from(sep), name]), stat = lstatSync(path);
+    const refuse = (why: string) => new Error(`${JSON.stringify(path.toString())}: ${why}`);
+    let mode: string, content: Buffer;
+    if (stat.isDirectory()) [mode, content] = ["40000", treeHash(path, top)];
+    else if (stat.isFile()) [mode, content] = [stat.mode & 0o100 ? "100755" : "100644", object("blob", readFileSync(path))];
+    else if (stat.isSymbolicLink()) {
+      let target = "";
+      try { target = realpathSync(path); } catch { /* broken link */ }
+      if (!(target + sep).startsWith(top + sep)) throw refuse(m("link to outside the skill", "link para fora da skill"));
+      [mode, content] = ["120000", object("blob", readlinkSync(path, { encoding: "buffer" }))];
+    } else throw refuse(m("not a file, folder or link", "não é arquivo, pasta nem link"));
+    return { order: stat.isDirectory() ? Buffer.concat([name, Buffer.from("/")]) : name, row: [Buffer.from(`${mode} `), name, Buffer.from([0]), content] };
+  });
+  return object("tree", Buffer.concat(rows.sort((a, b) => Buffer.compare(a.order, b.order)).flatMap(({ row }) => row)));
+}
+
+// Fetches the refs into a new repository in a temporary folder. The first ref becomes FETCH_HEAD.
+async function repository(source: string, refs: string[], failed: string): Promise<string> {
+  const dir = temporaryFolder(), network = await networkEnv();
+  await git(["init", "-q", dir]);
+  // Upstream attributes could rewrite the files on checkout, or hide them from the diff.
+  mkdirSync(join(dir, ".git", "info"), { recursive: true });
+  writeFileSync(join(dir, ".git", "info", "attributes"), "* !diff !text !eol !ident !filter !working-tree-encoding\n");
+  await git(["-C", dir, "remote", "add", "origin", `https://github.com/${source}.git`]);
+  await git(["-C", dir, "fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", ...refs], network)
+    .catch((error) => { throw new Error(`${failed}: ${reason(error)}`); });
+  return dir;
+}
+
+async function download(s: Skill): Promise<string> {
+  const failed = `${s.id}: ${m("could not download", "não baixou")} ${s.source}@${s.commit}`;
+  const dir = await repository(s.source, [s.commit], failed);
+  await git(["-C", dir, "sparse-checkout", "set", "--no-cone", `/${s.root}/`, "/LICENSE*"]);
+  await git(["-C", dir, "checkout", "-q", "--detach", s.commit], await networkEnv())
+    .catch((error) => { throw new Error(`${s.id}: ${m("checkout failed", "checkout falhou")}: ${reason(error)}`); });
+  if (!existsSync(join(dir, s.root, s.skill, s.entry))) {
+    throw new Error(`${s.id}: ${m(`no ${s.entry} in`, `${s.entry} não existe em`)} ${s.source}@${s.commit}`);
+  }
+  return dir;
+}
+
+const folderHash = (dir: string, s: Skill) => {
+  try {
+    return treeHash(join(dir, s.root)).toString("hex");
+  } catch (error) {
+    throw new Error(`${s.id}: ${reason(error)}`);
+  }
+};
+
+// ---- Commands
+
+async function fetchOne(index: Index, id: string): Promise<string> {
+  const s = load(index, id);
+  if (!hash.test(s.tree)) throw new Error(`skills.json: ${id}: ${m("invalid", "inválido")}: tree`);
+  if (!existsSync(s.dir)) {
+    const dir = await download(s), got = folderHash(dir, s);
+    if (got !== s.tree) throw new Error(`${id}: ${m("the download does not match the tree in skills.json", "o download não confere com o tree do skills.json")}: ${got}`);
+    rmSync(join(dir, ".git"), { recursive: true });
+    try {
+      renameSync(dir, s.dir);
+      temporary.delete(dir);
+    } catch (error) {
+      // Another run may have finished first; then its copy is the one that counts.
+      if (!existsSync(s.dir)) throw new Error(`${id}: ${m("could not write to", "não gravou em")} ${s.dir}: ${reason(error)}`);
+    }
+  }
+  let same = false, why = "";
+  try { same = folderHash(s.dir, s) === s.tree; } catch (error) { why = ` (${reason(error)})`; }
+  if (!same) throw new Error(`${id}: ${m("the cache was modified; check it and delete", "o cache foi alterado; confira e apague")} ${s.dir}${why}`);
+  const plugin = realpathSync(join(s.dir, s.root)), base = realpathSync(join(plugin, s.skill));
+  return `${id}\n  read:     ${realpathSync(join(base, s.entry))}\n  baseDir:  ${base}\n  plugin:   ${plugin}`;
+}
+
+async function treeOne(index: Index, id: string): Promise<string> {
+  const s = load(index, id), dir = await download(s), got = folderHash(dir, s);
+  const expected = (await git(["-C", dir, "rev-parse", `${s.commit}:${s.root}`])).trim();
+  if (got !== expected) throw new Error(`${id}: ${m("the folder cannot be reproduced on disk (a submodule?)", "a pasta não se reproduz no disco (um submódulo?)")}`);
+  return `${got}  ${id}`;
+}
+
+// Fetches the upstream HEAD and compares only the skill's folder. Skills of the same source share the download.
+const heads = new Map<string, Promise<string>>();
+async function outdatedOne(index: Index, id: string): Promise<string> {
+  const s = load(index, id);
+  if (!heads.has(s.source)) heads.set(s.source, repository(s.source, ["HEAD"], `${m("could not query", "não consultou")} ${s.source}`));
+  const dir = await heads.get(s.source)!.catch((error) => { throw new Error(`${id}: ${reason(error)}`); });
+  const now = (await git(["-C", dir, "rev-parse", "FETCH_HEAD"])).trim();
+  const tree = await git(["-C", dir, "rev-parse", "-q", "--verify", `${now}:${s.root}`]).catch(() => "");
+  if (tree.trim() === s.tree) return m("up to date", "em dia").padEnd(14) + id;
+  return `${m("outdated", "desatualizada").padEnd(14)}${id}  ${s.source}@${now}`;
+}
+
+async function diff(index: Index, id: string): Promise<string> {
+  const s = load(index, id);
+  const dir = await repository(s.source, ["HEAD", s.commit], `${id}: ${m("could not query", "não consultou")} ${s.source}`);
+  return git(["-C", dir, "--no-pager", "diff", s.commit, "FETCH_HEAD", "--", s.root], await networkEnv());
+}
+
+function list(index: Index) {
+  for (const [id, s] of Object.entries(index.skills)) {
+    const { commit = "", license = "" } = index.sources[s.source] ?? {};
+    console.log(`${id.padEnd(32)} ${s.source.padEnd(34)} ${commit.slice(0, 12).padEnd(13)} ${license}`);
+  }
+}
+
+// The key ClawSec publishes at advisories/feed-signing-public.pem, commit 8f2c44cf7cb172172144e9bea25f226d5c492f78.
+const clawsec = "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAS7nijfMcUoOBCj4yOXJX+GYGv2pFl2Yaha1P4v5Cm6A=\n-----END PUBLIC KEY-----\n";
+
+// Reads the feed only if its signature verifies. The query is a runtime's name, for the list, or an advisory's id, for all of it.
+export function advisories(feed: Buffer, signature: string, query: string, key = clawsec): string {
+  if (!verify(null, feed, key, Buffer.from(signature, "base64"))) throw new Error(m("the feed's signature is not valid", "a assinatura do feed não confere"));
+  const all: { id: string; severity: string; title: string; platforms?: string[] }[] = JSON.parse(feed.toString()).advisories;
+  const one = all.find(({ id }) => id === query);
+  if (one) return JSON.stringify(one, null, 2);
+  return all.filter((a) => a.platforms?.includes(query)).map((a) => [a.id, a.severity, a.title].join("\t")).join("\n");
+}
+
+async function queryAdvisories(query: string): Promise<string> {
+  const get = async (name: string) => {
+    const answer = await fetch(`https://clawsec.prompt.security/advisories/${name}`, { signal: AbortSignal.timeout(seconds * 1000) })
+      .catch((error) => { throw new Error(`${name}: ${reason(error.cause ?? error)}`); });
+    if (!answer.ok) throw new Error(`${name}: HTTP ${answer.status}`);
+    return Buffer.from(await answer.arrayBuffer());
+  };
+  const [feed, signature] = await Promise.all([get("feed.json"), get("feed.json.sig")]);
+  return advisories(feed, signature.toString(), query);
+}
+
+const help = () => m(`usage: radamanto <command>
+  list              list the skills, their source, pinned commit and license
+  fetch <id>...     download at the pinned commit and print the paths (--all for all)
+  outdated          tell which ones changed upstream
+  diff <id>         show what changed since the pinned commit
+  tree <id>...      print the hash for the "tree" field of skills.json (--all for all)
+  advisories <x>    list the ClawSec advisories for a runtime, or show one by its id`, `uso: radamanto <comando>
+  list              lista as skills, a origem, o commit fixado e a licença
+  fetch <id>...     baixa no commit fixado e mostra os caminhos (--all para todas)
+  outdated          diz quais mudaram no upstream
+  diff <id>         mostra o que mudou desde o commit fixado
+  tree <id>...      mostra o hash para o campo "tree" do skills.json (--all para todas)
+  advisories <x>    lista os avisos da ClawSec para um runtime, ou mostra um pelo id`);
+
+const complain = (error: unknown) => {
+  console.error(`radamanto: ${visible(reason(error))}`);
+  process.exitCode = 1;
+};
+
+// Runs the function for each id in parallel; fails if any of them fails.
+const each = (ids: string[], run: (id: string) => Promise<string>) =>
+  Promise.all(ids.map((id) => run(id).then((text) => console.log(text), complain)));
+
+export async function main([command = "help", ...args]: string[]) {
+  process.on("exit", cleanUp);
+  for (const [signal, code] of [["SIGHUP", 129], ["SIGINT", 130], ["SIGTERM", 143]] as const) process.on(signal, () => process.exit(code));
+  // The reader left, as in `radamanto list | head -1`.
+  process.stdout.on("error", () => process.exit());
+
+  const usage = (text: string) => new Error(`${m("usage", "uso")}: radamanto ${text}`);
+  try {
+    if (["help", "--help", "-h"].includes(command)) return console.log(help());
+    const index = readIndex(), all = Object.keys(index.skills).sort();
+    switch (command) {
+      case "list": return list(index);
+      case "fetch": case "tree":
+        if (!args.length) throw usage(`${command} <id>... | --all`);
+        await each(args[0] === "--all" ? all : args, (id) => (command === "fetch" ? fetchOne : treeOne)(index, id));
+        return;
+      case "outdated": await each(all, (id) => outdatedOne(index, id)); return;
+      case "diff":
+        if (args.length !== 1) throw usage("diff <id>");
+        process.stdout.write(visible(await diff(index, args[0])));
+        return;
+      case "advisories": {
+        if (args.length !== 1) throw usage("advisories <runtime | id>");
+        const found = await queryAdvisories(args[0]);
+        if (found) console.log(visible(found));
+        return;
+      }
+    }
+    console.log(help());
+    process.exitCode = 64;
+  } catch (error) {
+    complain(error);
+  }
+}
