@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# Baixa e confere as skills indexadas em skills.json, sempre no commit fixado.
+set -euo pipefail
+
+here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+index="$here/skills.json"
+cache="${RADAMANTO_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/radamanto}"
+
+die() { echo "radamanto: $*" >&2; exit 1; }
+for dep in git jq; do command -v "$dep" >/dev/null || die "falta o comando '$dep'"; done
+
+ids() { jq -r '.skills | keys[]' "$index"; }
+
+# Preenche src, root, skill e commit a partir do id.
+load() {
+  local row
+  row="$(jq -er --arg id "$1" '. as $r | .skills[$id] // empty
+    | [.source, .root, .skill, $r.sources[.source].commit] | @tsv' "$index")" \
+    || die "skill desconhecida: $1 (veja: radamanto list)"
+  IFS=$'\t' read -r src root skill commit <<<"$row"
+  dir="$cache/$1@${commit:0:12}"
+}
+
+fetch_one() {
+  local src root skill commit dir
+  load "$1"
+  if [ ! -d "$dir" ]; then
+    mkdir -p "$cache"
+    tmp="$(mktemp -d "$cache/.tmp.XXXXXX")"
+    trap 'rm -rf "${tmp:-}"' EXIT
+    git init -q "$tmp"
+    git -C "$tmp" remote add origin "https://github.com/$src.git"
+    git -C "$tmp" sparse-checkout set --no-cone "/$root/" '/LICENSE*'
+    git -C "$tmp" fetch -q --depth 1 --filter=blob:none origin "$commit" || die "$1: não baixou $src@$commit"
+    git -C "$tmp" checkout -q --detach "$commit" || die "$1: checkout falhou"
+    [ -f "$tmp/$root/$skill/SKILL.md" ] || die "$1: SKILL.md não existe em $src@$commit"
+    # Outra execução pode ter terminado antes; nesse caso vale a dela.
+    mv -T "$tmp" "$dir" 2>/dev/null || [ -d "$dir" ] || die "$1: não gravou em $dir"
+  fi
+  [ "$(git -C "$dir" rev-parse HEAD)" = "$commit" ] && git -C "$dir" diff --quiet HEAD -- \
+    || die "$1: o cache foi alterado; confira e apague $dir"
+  printf '%s\n  SKILL.md: %s\n  baseDir:  %s\n  plugin:   %s\n' "$1" \
+    "$(realpath "$dir/$root/$skill/SKILL.md")" "$(realpath "$dir/$root/$skill")" "$(realpath "$dir/$root")"
+}
+
+# Busca o HEAD do upstream e compara só a pasta da skill.
+compare_one() {
+  local mode="$1" id="$2" src root skill commit dir new
+  load "$id"
+  fetch_one "$id" >/dev/null
+  git -C "$dir" fetch -q --depth 1 --filter=blob:none origin HEAD || die "$id: não consultou $src"
+  new="$(git -C "$dir" rev-parse FETCH_HEAD)"
+  if [ "$mode" = diff ]; then
+    git -C "$dir" --no-pager diff "$commit" "$new" -- "$root"
+  elif [ "$(git -C "$dir" rev-parse "$commit:$root")" = "$(git -C "$dir" rev-parse -q --verify "$new:$root" || true)" ]; then
+    echo "em dia        $id"
+  else
+    echo "desatualizada $id  $src@$new"
+  fi
+}
+
+# Roda a função para cada id em paralelo; falha se alguma falhar.
+each() {
+  local fn="$1" pids=() rc=0 p id; shift
+  for id in "$@"; do ( $fn "$id" ) & pids+=($!); done
+  for p in "${pids[@]}"; do wait "$p" || rc=1; done
+  return $rc
+}
+
+cmd="${1:-help}"; [ $# -gt 0 ] && shift
+case "$cmd" in
+  list) jq -r '. as $r | .skills | to_entries[]
+    | [.key, .value.source, $r.sources[.value.source].commit[0:12], $r.sources[.value.source].license] | @tsv' "$index" \
+    | awk -F'\t' '{ printf "%-32s %-34s %-13s %s\n", $1, $2, $3, $4 }' ;;
+  fetch)
+    [ $# -gt 0 ] || die "uso: radamanto fetch <id>... | --all"
+    if [ "$1" = --all ]; then mapfile -t a < <(ids); set -- "${a[@]}"; fi
+    each fetch_one "$@" ;;
+  outdated) mapfile -t a < <(ids); each "compare_one outdated" "${a[@]}" ;;
+  diff) [ $# -eq 1 ] || die "uso: radamanto diff <id>"; compare_one diff "$1" ;;
+  *) cat <<'H'
+uso: radamanto <comando>
+  list              lista as skills, a origem, o commit fixado e a licença
+  fetch <id>...     baixa no commit fixado e mostra os caminhos (--all para todas)
+  outdated          diz quais mudaram no upstream
+  diff <id>         mostra o que mudou desde o commit fixado
+H
+  [ "$cmd" = help ] || exit 64 ;;
+esac

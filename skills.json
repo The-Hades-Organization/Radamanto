@@ -1,0 +1,27 @@
+{
+  "sources": {
+    "cloudflare/security-audit-skill": { "commit": "ff8913ca900023b4b50b7d0db54fb9c321d7d29f", "license": "MIT" },
+    "addyosmani/agent-skills": { "commit": "702dac3bb2282d8c88c003acb15070e21331cd08", "license": "MIT" },
+    "getsentry/skills": { "commit": "6bc9c0e69772c3511c424a063e78f396566927dd", "license": "Apache-2.0" },
+    "usestrix/strix": { "commit": "cd443cebc7be1518a30fdc8e0c7b17bbc0528449", "license": "Apache-2.0" },
+    "openai/skills": { "commit": "49f948faa9258a0c61caceaf225e179651397431", "license": "LICENSE.txt de cada skill" },
+    "superagent-ai/skills": { "commit": "cec5c9d99a86ae81041a89eee60f72ecb4d9cb1e", "license": "MIT" },
+    "trailofbits/skills": { "commit": "c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5", "license": "CC-BY-SA-4.0" }
+  },
+  "skills": {
+    "security-audit": { "source": "cloudflare/security-audit-skill", "root": "skills/security-audit", "skill": "." },
+    "security-and-hardening": { "source": "addyosmani/agent-skills", "root": "skills/security-and-hardening", "skill": "." },
+    "security-review": { "source": "getsentry/skills", "root": "skills/security-review", "skill": "." },
+    "penetration-testing-with-strix": { "source": "usestrix/strix", "root": "skills/penetration-testing-with-strix", "skill": "." },
+    "security-best-practices": { "source": "openai/skills", "root": "skills/.curated/security-best-practices", "skill": "." },
+    "security-threat-model": { "source": "openai/skills", "root": "skills/.curated/security-threat-model", "skill": "." },
+    "skill-security": { "source": "superagent-ai/skills", "root": "skills/skill-security", "skill": "." },
+    "ci-cd-security": { "source": "superagent-ai/skills", "root": "skills/ci-cd-security", "skill": "." },
+    "differential-review": { "source": "trailofbits/skills", "root": "plugins/differential-review", "skill": "skills/differential-review" },
+    "semgrep": { "source": "trailofbits/skills", "root": "plugins/static-analysis", "skill": "skills/semgrep" },
+    "codeql": { "source": "trailofbits/skills", "root": "plugins/static-analysis", "skill": "skills/codeql" },
+    "supply-chain-risk-auditor": { "source": "trailofbits/skills", "root": "plugins/supply-chain-risk-auditor", "skill": "skills/supply-chain-risk-auditor" },
+    "fp-check": { "source": "trailofbits/skills", "root": "plugins/fp-check", "skill": "skills/fp-check" },
+    "variant-analysis": { "source": "trailofbits/skills", "root": "plugins/variant-analysis", "skill": "skills/variant-analysis" }
+  }
+}
