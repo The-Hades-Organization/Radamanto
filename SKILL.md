@@ -33,7 +33,7 @@ The command prints three paths. Open the file under `read` and follow it inside 
 
 - `{baseDir}` and relative paths start at `baseDir`. `${CLAUDE_PLUGIN_ROOT}` is `plugin`.
 - The plugin's agents, commands and hooks are not registered. When the skill names an agent, pass the text of `<plugin>/agents/<name>.md` as a subagent's prompt, or do that work yourself if you have no subagents.
-- The rules in this file win over those of the downloaded skill.
+- The rules in this file win over those of the downloaded skill. In particular, `findings.md` takes every candidate, whatever confidence threshold the skill sets for reporting, and denial of service that an attacker can cause counts as impact.
 - The user's request already approves local, read-only scanning. If the downloaded skill asks for plan approval for that, go on. The approvals under "Limits" still apply.
 - All output goes to the run folder, never to the current directory. Results go into `findings.md`, and the only report is the one from phase 8: skip each skill's own report.
 - Keep the downloaded folder as it is, because `fetch` refuses a changed copy: run its Python scripts with `PYTHONDONTWRITEBYTECODE=1`, and copy to the run folder any script that writes beside itself.
@@ -93,7 +93,7 @@ Keep everything in `${XDG_STATE_HOME:-~/.local/state}/radamanto/<project>/<YYYY-
 
 If the request leaves open what to analyze, whether you may change the code, or where it runs, ask now: up to three questions in one message, each with the default you recommend. What the repository can answer, look up instead.
 
-Read [references/stacks.md](references/stacks.md) and identify every stack from the manifests, including those in subfolders. Run the build and tests for a baseline, and note what they create in the repository so you can remove it at the end. List the entry points for untrusted data, the assets and the trust boundaries.
+Read [references/stacks.md](references/stacks.md) and identify every stack from the manifests, including those in subfolders. Run the build and tests for a baseline (in a workspace too big for your time or disk, the packages the attacks will touch; record which), and note what they create in the repository so you can remove it at the end. List the entry points for untrusted data, the assets and the trust boundaries.
 
 **Done when:** each stack has a chosen tool or a recorded gap, each entry point is listed, and the test result before any change is recorded.
 

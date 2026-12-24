@@ -15,7 +15,7 @@ Build the list from both ends: from the route tables, commands, message handlers
 
 ## Read in this order (phase 2)
 
-Run the static analysis and the dependency audit over the whole repository first, and file each hit under its slice as a hint. Then read by group:
+Run the static analysis and the dependency audit over the whole repository first, and file each hit under its slice as a hint. If a tool is missing, get it into the run folder now (`uvx`, `npx` or the official binary), or record the gap and move on. Then read by group:
 
 1. what someone without credentials reaches;
 2. the shared code, because a flaw there reaches every slice;
@@ -24,10 +24,10 @@ Run the static analysis and the dependency audit over the whole repository first
 5. what runs without a request: startup, migrations, jobs, and what they do to access that was revoked;
 6. the rest.
 
-At the end of each slice, before opening the next, write its candidates to `findings.md` and its status to `coverage.md`: `followed`, `partial` or `not covered`. A slice seen only by a tool is `not covered`. If your context is cut, those two files are where you resume.
+At the end of each slice, before opening the next, write its candidates to `findings.md` and its status to `coverage.md`: `followed`, `partial` or `not covered`. `followed` means you read every line on the path from the entry point to the sensitive points, checks and error branches included; any file of the slice left unread makes it `partial`, with that file in the Gap column. A slice seen only by a tool is `not covered`. If your context is cut, those two files are where you resume.
 
 At the end of each group, take its candidates through phases 3 and 4 while the code is fresh, then go to the next group.
 
 ## When to stop
 
-The hunt is done when every row is `followed`, or its Gap column says why not. If you reach a limit first (time, cost, context), open no new slice: finish phases 3 and 4 for the candidates you have, and record the limit as the reason in the remaining rows. The report's coverage table comes from `coverage.md`, with the lines followed out of the total.
+The hunt is done when every row is `followed`, or its Gap column says why not. If there is a limit (time, cost, context), keep the last third of it for proofs and the report, and hunt until then. When you get there, open no new slice: finish phases 3 and 4 for the candidates you have, and record the limit as the reason in the remaining rows. If budget is left after the proofs, go back to the open slices. The report's coverage table comes from `coverage.md`, with the lines followed out of the total.
