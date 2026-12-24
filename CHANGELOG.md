@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Brazilian Portuguese: README, report template, banner, command arguments and script messages.
 - The ram icon, the banners and the social preview.
 - CI: `shellcheck`, consistency of the index, links and translations, and a download of every indexed skill.
+- Link to the website in both READMEs.
 
 ### Changed
 
