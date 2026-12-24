@@ -1,6 +1,6 @@
 # Report template
 
-The reader owns the project and did not follow the run. Write in the user's language; for Portuguese, use [report.pt-BR.md](report.pt-BR.md). Delete the sections that do not apply.
+The reader owns the project and did not follow the run. Write in the user's language; for Portuguese, use [report.pt-BR.md](report.pt-BR.md). Delete the sections and fields that do not apply.
 
 ````markdown
 # Security report: <project>
@@ -17,14 +17,16 @@ The reader owns the project and did not follow the run. Write in the user's lang
 
 ## R-01: <effect for the attacker, in one sentence>
 
-- **Severity:** <critical, high, medium or low>, because <who can attack and what they gain>
+- **Severity:** <critical, high, medium or low>, because <who can attack and what they gain>. <Add "(estimated)" here and in the table while the finding is not confirmed>
 - **Class:** <CWE-NNN>
 - **Location:** `file:line`
 - **State:** <state>
 
 **Cause.** <Root cause: the wrong assumption in the code and the data's path to the sensitive point, with the relevant excerpt.>
 
-**How it was exploited.** <Preconditions, steps, command and summarized output. Point to `proofs/R-01/`.>
+**How it was exploited.** <Preconditions, steps, command and summarized output, with the result of the control. Point to `proofs/R-01/`.>
+
+**What was assumed.** <What the proof simulated or took for granted about external systems, with the source of each assumption. "Nothing" if all of it ran.>
 
 **Fix.** <What changed, in which files, why it solves the cause, and the alternative rejected, if any.>
 
@@ -32,13 +34,15 @@ The reader owns the project and did not follow the run. Write in the user's lang
 
 **Regression.** <Name of the test, failing before and passing after. Suite: before and after.>
 
+**Recommended fix.** <When the code was not changed, in place of the three fields above: where to change, why that solves the cause, and the test that should come with it. For `awaiting decision`, the options and your recommendation.>
+
 **Variants.** <Other places with the same cause, with the state of each.>
 
 **Remaining risk.** <What still depends on configuration, deployment or a decision.>
 
 ## Unverified
 
-<Suspicion, reason, and what is missing to decide.>
+<For each one: the suspicion, the estimated severity, the location, what was tried, what is missing to decide, and the recommended fix.>
 
 ## Dismissed
 

@@ -42,7 +42,9 @@ The command prints three paths. Open the file under `read` and follow it inside 
 
 If the whole codebase fits in one reading (up to about a thousand lines), read all of it and apply the phases with the method in this file. Download only `fp-check`, on its standard path, and another skill only for a concrete doubt. Every phase is still required; what shrinks is the supporting reading.
 
-In a larger repository, start phase 2 with `security-audit` (or `security-review`, if the user does not want the cost), plus the index rows the stack allows.
+In a larger repository, start phase 2 with `security-audit` (or `security-review`, if the user does not want the cost), plus the index rows the stack allows. `security-audit` runs on subagents: without them, use `security-review`.
+
+If you will not read every source file in full, read [references/large-repos.md](references/large-repos.md) before phase 1. It says how to slice the repository, what to read first and when to stop.
 
 ## Index
 
@@ -71,7 +73,9 @@ Ask for authorization and wait for the answer before you:
 
 - attack any target that is not a local copy of the project;
 - send code off the machine, or run something paid (Strix, the full `security-audit`): state the expected cost;
-- install tools on the system.
+- install tools on the system: anything that needs root or the system's package manager, registers a service, or leaves files outside the run folder and the download caches of tools already installed.
+
+A tool or service downloaded from its official source into the run folder, run there as your own user and stopped at the end, is not an install: go ahead and record it in the report. The other two limits still apply to it.
 
 Looking up dependency vulnerabilities sends package names and versions. For public packages, go ahead and record it in the report; if there are private packages, ask first.
 
@@ -105,9 +109,9 @@ For each candidate, use `fp-check`: trace the data from source to destination an
 
 ### 4. Exploit
 
-Read [references/exploitation.md](references/exploitation.md). Write a **proof**: a test or script that runs the attack against the local copy and checks the effect.
+Read [references/exploitation.md](references/exploitation.md). Write a **proof**: a test or script that runs the attack against the local copy and checks the effect. Try to prove every candidate that came out of phase 3: severity sets the order, never whether to try.
 
-**Done when:** each finding has a proof that really passed, with command and output saved (`confirmed`), or is `unverified` with what was missing.
+**Done when:** each candidate has a proof that really passed, control included, with command and output saved (`confirmed`); or is `dismissed` with the protection that stopped it; or is `unverified` with the concrete obstacle: what is missing, and what you tried in order to supply it within the limits.
 
 ### 5. Fix
 

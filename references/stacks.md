@@ -46,8 +46,33 @@ Use the feed only if the signature verifies. An entry that names the runtime is 
 5. Without a manifest, the dependencies are the interpreter and the programs the code calls (`git`, `ffmpeg`, `convert`). Record the version of each.
 6. Without a test framework, write the regression test as a script and say in the report how to run it.
 
+## Proof as an outside package
+
+A model to adapt, in Cargo. `run.sh` takes the target's path, so the same proof runs on the old code and on the fixed one:
+
+```sh
+#!/usr/bin/env bash
+set -euo pipefail
+target=$(realpath "$1"); cd "$(dirname "$0")"
+cat > Cargo.toml <<EOF
+[package]
+name = "proof"
+version = "0.0.0"
+edition = "2021"
+[workspace]
+[dependencies]
+some-crate = { path = "$target/crates/some-crate" }
+EOF
+cp "$target/Cargo.lock" .   # same dependency versions as the target
+CARGO_TARGET_DIR="$PWD/target" cargo run --quiet   # the attack and the control are in src/main.rs
+```
+
+The empty `[workspace]` keeps Cargo from attaching the proof to a workspace above it. Cargo ignores the target's `[patch]` and `[profile]` here: copy them if the target has them. A build error exits with 101, which is neither result of the proof.
+
+The same idea elsewhere: `replace` in `go.mod`, a `file:` dependency in `package.json`, an editable install in a virtual environment.
+
 ## Missing tool
 
-Try in this order: the one the project already ships; running without installing on the system (`uvx`, `npx`, a container), which downloads packages to a cache; asking the user to install it; reading by hand. The last option goes into the report as a gap.
+Try in this order: the one the project already ships; running without installing on the system (`uvx`, `npx`, a container), which downloads packages to a cache; the official binary in the run folder; asking the user to install it; reading by hand. The last option goes into the report as a gap.
 
 The `semgrep` skill's script looks for the command on the PATH. With `uv`, run it as `uvx --from semgrep bash <baseDir>/scripts/run-scans.sh …`.

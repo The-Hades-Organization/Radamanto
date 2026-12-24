@@ -16,7 +16,7 @@ Duas regras sustentam tudo. Um achado só vale com prova, e uma correção só v
 [A skill](SKILL.md) · [Stacks](references/stacks.md) · [Exploração](references/exploitation.md) · [Modelo de relatório](references/report.pt-BR.md) · [Changelog](CHANGELOG.md) · [Como contribuir](CONTRIBUTING.md#contribuindo-com-a-radamanto)
 
 > [!NOTE]
-> A Radamanto ainda não chegou à 1.0. O ciclo rodou de ponta a ponta em dois projetos pequenos de teste, um em Rust e um em Perl, antes de as instruções serem revisadas e traduzidas. Ela ainda não foi testada num repositório grande, nem com CodeQL ou Strix.
+> A Radamanto ainda não chegou à 1.0. O ciclo rodou de ponta a ponta em dois projetos pequenos de teste, um em Rust e um em Perl. Num projeto grande em Rust, rodou só a análise, então corrigir e atacar de novo ainda não foram testados nesse porte. Ela também não foi testada com CodeQL ou Strix. As instruções foram revisadas depois de cada execução.
 
 ## Instalar
 
@@ -59,7 +59,7 @@ Você também pode pedir com as suas palavras, em português ou inglês. O relat
 
 O relatório e as provas ficam em `~/.local/state/radamanto/`, fora do repositório analisado.
 
-O agente pergunta antes de atacar algo que não seja uma cópia local, enviar código para fora da máquina, rodar algo pago ou instalar ferramentas. Ele só faz commit quando você pede.
+O agente pergunta antes de atacar algo que não seja uma cópia local, enviar código para fora da máquina, rodar algo pago ou instalar ferramentas no sistema. Ele só faz commit quando você pede.
 
 ## Qualquer stack
 

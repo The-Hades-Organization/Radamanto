@@ -16,7 +16,7 @@ Two rules hold it together. A finding counts only with proof, and a fix counts o
 [The skill](SKILL.md) · [Stacks](references/stacks.md) · [Exploitation](references/exploitation.md) · [Report template](references/report.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 > [!NOTE]
-> Radamanto is pre-1.0. The cycle was run end to end on two small test projects, one in Rust and one in Perl, before the instructions were revised and translated. It has not been tried on a large repository, or with CodeQL or Strix.
+> Radamanto is pre-1.0. The cycle was run end to end on two small test projects, one in Rust and one in Perl. On a large Rust project it was run in analysis-only mode, so fixing and attacking again are untested at that size. It has not been tried with CodeQL or Strix. The instructions were revised after each run.
 
 ## Install
 
@@ -59,7 +59,7 @@ You can also ask in your own words, in English or Portuguese. The report comes i
 
 The report and the proofs go to `~/.local/state/radamanto/`, outside the repository under analysis.
 
-The agent asks before attacking anything that is not a local copy, sending code off the machine, running something paid, or installing tools. It commits only when you ask.
+The agent asks before attacking anything that is not a local copy, sending code off the machine, running something paid, or installing tools on the system. It commits only when you ask.
 
 ## Any stack
 
