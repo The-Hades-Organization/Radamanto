@@ -3,10 +3,12 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { generateKeyPairSync, sign } from "node:crypto";
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, closeSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
-import { after, test } from "node:test";
+import { createServer, type RequestListener } from "node:http";
+import type { AddressInfo } from "node:net";
+import { after, test, type TestContext } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { advisories, visible } from "./radamanto.mts";
 
@@ -70,6 +72,15 @@ function run(l: Lab, args: string[], env?: NodeJS.ProcessEnv) {
   const { status, stdout, stderr } = spawnSync(program(l), args, { ...options(l, env), encoding: "utf8", timeout: 60_000 });
   return { status, stdout, stderr };
 }
+// For when this process also has to serve or act while the program runs.
+function start(l: Lab, args: string[], env?: NodeJS.ProcessEnv) {
+  const child = spawn(program(l), args, { ...options(l, env), stdio: ["ignore", "pipe", "pipe"] });
+  let stdout = "", stderr = "";
+  child.stdout.on("data", (data) => (stdout += data));
+  child.stderr.on("data", (data) => (stderr += data));
+  const ended = new Promise<{ status: number | null; stdout: string; stderr: string }>((done) => child.on("close", (status) => done({ status, stdout, stderr })));
+  return { child, ended };
+}
 const leftovers = (l: Lab) => (existsSync(l.cache) ? readdirSync(l.cache).filter((name) => name.startsWith(".tmp")) : []);
 
 test("fetch prints the paths, and works again from the cache without git", () => {
@@ -97,6 +108,7 @@ const changes: Record<string, (at: string, l: Lab) => void> = {
   "a removed file": (at) => rmSync(join(at, "scripts", "run.py")),
   "another mode": (at) => chmodSync(join(at, "SKILL.md"), 0o755),
   "a renamed file": (at) => renameSync(join(at, "SKILL.md"), join(at, "skill.md")),
+  "a named pipe": (at) => execFileSync("mkfifo", [join(at, "pipe")]),
   "a link in place of a file": (at) => { rmSync(join(at, "SKILL.md")); symlinkSync("scripts/run.py", join(at, "SKILL.md")); },
   "a link in place of the folder": (at, l) => { renameSync(at, join(l.dir, "moved")); write(join(l.dir, "moved", "SKILL.md"), "bad"); symlinkSync(join(l.dir, "moved"), at); },
   "a changed file that the cache's git was told to ignore": (at, l) => {
@@ -120,10 +132,13 @@ for (const [name, change] of Object.entries(changes)) {
 
 test("no command from the git configuration of the user, the cache or upstream runs", () => {
   const l = setUp((_, upstream) => write(join(upstream, "skills", "a", ".gitattributes"), "* filter=evil\n"));
-  const marker = join(l.dir, "ran"), evil = join(l.dir, "evil");
+  const marker = join(l.dir, "ran"), evil = join(l.dir, "evil"), system = join(l.dir, "system");
   write(evil, `#!${process.execPath}\nrequire("node:fs").appendFileSync(${JSON.stringify(marker)}, process.argv.join(" ") + "\\n"); process.stdin.pipe(process.stdout);\n`, 0o755);
   for (const hook of ["post-checkout", "reference-transaction"]) write(join(l.dir, "hooks", hook), readFileSync(evil), 0o755);
   write(join(l.home, ".gitconfig"), `[core]\n\thooksPath = ${l.dir}/hooks\n\tfsmonitor = ${evil}\n[filter "evil"]\n\tsmudge = ${evil}\n[diff]\n\texternal = ${evil}\n`);
+  // The file of the system, too: git reads this one in its place, unless it was told to read none.
+  write(system, readFileSync(join(l.home, ".gitconfig")));
+  fakeGit(l, `process.env.GIT_CONFIG_SYSTEM = ${JSON.stringify(system)};`);
   assert.equal(run(l, ["fetch", "a"]).status, 0);
   if (existsSync(join(l.copy, ".git"))) git(l.copy, "config", "core.fsmonitor", evil);
   assert.equal(run(l, ["fetch", "a"]).status, 0);
@@ -131,11 +146,42 @@ test("no command from the git configuration of the user, the cache or upstream r
   assert.equal(existsSync(marker), false, existsSync(marker) ? readFileSync(marker, "utf8") : "");
 });
 
-test("the user's proxy reaches git", () => {
+// Shows, in place of the download, the settings that git would use for it.
+const showSettings = (l: Lab) => fakeGit(l, `if (args.includes("fetch")) {
+  for (const key of ["http.proxy", "http.sslcainfo", "http.extraheader"]) console.error(spawnSync(${JSON.stringify(realGit)}, ["config", "--get-urlmatch", key, "https://github.com/o/r.git"]).stdout.toString());
+  process.exit(1);
+}`);
+
+test("the user's proxy and certificate file reach git, and no other setting does", () => {
   const l = setUp();
+  write(join(l.home, ".gitconfig"), "[http]\n\tproxy = http://proxy.test:1\n\tsslCAInfo = /ca.pem\n\textraHeader = secret\n");
+  showSettings(l);
+  const { stderr } = run(l, ["fetch", "a"]);
+  assert.match(stderr, /http:\/\/proxy\.test:1\s+\/ca\.pem/);
+  assert.doesNotMatch(stderr, /secret/);
+});
+
+test("the settings for one address reach git", () => {
+  const l = setUp();
+  write(join(l.home, ".gitconfig"), '[http "https://github.com"]\n\tproxy = http://proxy.test:2\n\tsslCAInfo = /two.pem\n[http "https://example.com"]\n\tproxy = http://proxy.test:3\n');
+  showSettings(l);
+  assert.match(run(l, ["fetch", "a"]).stderr, /http:\/\/proxy\.test:2\s+\/two\.pem/);
+});
+
+test("a broken repository in the current folder does not affect the settings; a broken user configuration gives a warning", () => {
+  const l = setUp();
+  git(l.cwd, "init", "-q");
+  write(join(l.cwd, ".git", "config"), "[broken");
   write(join(l.home, ".gitconfig"), "[http]\n\tproxy = http://proxy.test:1\n");
-  fakeGit(l, `if (args.includes("fetch")) { console.error(spawnSync(${JSON.stringify(realGit)}, ["config", "http.proxy"]).stdout.toString()); process.exit(1); }`);
+  showSettings(l);
   assert.match(run(l, ["fetch", "a"]).stderr, /http:\/\/proxy\.test:1/);
+  fakeGit(l, "");
+  assert.equal(run(l, ["fetch", "a"]).stderr, "");
+  rmSync(l.cache, { recursive: true });
+  write(join(l.home, ".gitconfig"), "[broken");
+  const { status, stderr } = run(l, ["fetch", "a"]);
+  assert.equal(status, 0);
+  assert.match(stderr, /^radamanto: going on without the proxy settings of git: .*\.gitconfig/);
 });
 
 test("a broken skills.json is an error in every command that reads it", () => {
@@ -160,6 +206,21 @@ for (const [field, value] of [["skill", ""], ["skill", "../../.."], ["root", "/e
   });
 }
 
+test("fetch refuses an index with a commit that is not a full hash", () => {
+  const l = setUp();
+  l.index.sources["o/r"].commit = "main";
+  save(l);
+  assert.deepEqual(run(l, ["fetch", "a"]), { status: 1, stdout: "", stderr: "radamanto: skills.json: a: invalid: commit\n" });
+});
+
+test("a skill without its entry file is an error", () => {
+  const l = setUp();
+  l.index.skills.a.entry = "NONE.md";
+  save(l);
+  assert.deepEqual(run(l, ["fetch", "a"]), { status: 1, stdout: "", stderr: `radamanto: a: no NONE.md in o/r@${l.commit}\n` });
+  assert.deepEqual(readdirSync(l.cache), []);
+});
+
 test("a download that does not match the tree never reaches the cache", () => {
   const l = setUp();
   l.index.skills.a.tree = "0".repeat(40);
@@ -181,7 +242,9 @@ test("strange names, modes and inner links are reproduced; tree prints the hash 
     write(join(skill, "x.md"), "5");
     write(join(skill, "x0"), "6");
     write(join(skill, "crlf.md"), "a\r\nb\n");
-    write(join(skill, ".gitattributes"), "*.md text eol=crlf ident\n");
+    write(join(skill, ".gitattributes"), "*.md text eol=crlf ident\n*.txt working-tree-encoding=UTF-16\n");
+    write(join(skill, "id.md"), "$Id$\n");
+    write(join(skill, "utf16.txt"), Buffer.from("\ufeffabc\n", "utf16le"));
     symlinkSync("../SKILL.md", join(skill, "x", "link"));
   });
   assert.deepEqual(run(l, ["tree", "a"]), { status: 0, stderr: "", stdout: `${l.index.skills.a.tree}  a\n` });
@@ -201,6 +264,15 @@ for (const [name, target] of [["absolute", "/etc/passwd"], ["relative", "../../.
     assert.deepEqual(readdirSync(l.cache), []);
   });
 }
+
+test("fetch refuses a link to outside hidden by a name that is not UTF-8", () => {
+  const l = setUp((skill) => {
+    symlinkSync("/etc/passwd", Buffer.concat([Buffer.from(join(skill, "ln")), Buffer.from([0xff])]));
+    // What the name above turns into when it is read as text.
+    symlinkSync("SKILL.md", join(skill, "ln\ufffd"));
+  });
+  for (const command of ["fetch", "tree"]) assert.match(run(l, [command, "a"]).stderr, /link to outside the skill/);
+});
 
 test("a skill with a submodule is refused", () => {
   const l = setUp((_, upstream) => {
@@ -240,18 +312,16 @@ test("diff shows what upstream tries to hide", () => {
   change(l, "# a\n\u001b[2Kinvisible\u202e\u{e0041}\n");
   assert.ok(run(l, ["diff", "a"]).stdout.endsWith("\n+\\u{1b}[2Kinvisible\\u{202e}\\u{e0041}\n"));
   assert.equal(visible("a\tb\r\nc\rd é"), "a\tb\r\nc\\u{d}d é");
+  for (const code of [0x7f, 0x9b, 0xad, 0x34f, 0x115f, 0x200b, 0x2028, 0x2029, 0x2066, 0x2800, 0x3164, 0xfe0f, 0xfeff, 0xfff9, 0xe0041, 0xe0100, 0xe01ef]) {
+    assert.equal(visible(`a${String.fromCodePoint(code)}b`), `a\\u{${code.toString(16)}}b`);
+  }
 });
 
 test("runs at the same time do not get in each other's way", async () => {
   const l = setUp();
-  const start = (args: string[]) => new Promise<string>((done) => {
-    const child = spawn(program(l), args, { ...options(l), stdio: ["ignore", "ignore", "pipe"] });
-    let err = "";
-    child.stderr.on("data", (data) => (err += data));
-    child.on("close", (code) => done(`${code}${err}`));
-  });
   for (const args of [["fetch", "a", "a"], ["outdated"]]) {
-    assert.deepEqual(await Promise.all(Array.from({ length: 8 }, () => start(args))), Array(8).fill("0"));
+    const all = await Promise.all(Array.from({ length: 8 }, () => start(l, args).ended));
+    assert.deepEqual(all.map(({ status, stderr }) => `${status}${stderr}`), Array(8).fill("0"));
   }
   assert.deepEqual(readdirSync(l.cache), [`a@${l.commit.slice(0, 12)}`]);
 });
@@ -273,7 +343,7 @@ const hang = (l: Lab) => fakeGit(l, `if (args.includes("fetch")) {
 const alive = (l: Lab) => { try { process.kill(Number(readFileSync(join(l.dir, "pid"), "utf8")), 0); return true; } catch { return false; } };
 const until = async (condition: () => boolean) => { for (let i = 0; i < 100 && !condition(); i++) await sleep(50); return condition(); };
 
-for (const [signal, code] of [["SIGTERM", 143], ["SIGINT", 130]] as const) {
+for (const [signal, code] of [["SIGTERM", 143], ["SIGINT", 130], ["SIGQUIT", 131], ["SIGHUP", 129]] as const) {
   test(`${signal} ends the downloads and removes the temporary folder`, async () => {
     const l = setUp();
     hang(l);
@@ -281,7 +351,7 @@ for (const [signal, code] of [["SIGTERM", 143], ["SIGINT", 130]] as const) {
     const ended = new Promise((done) => child.on("exit", (status, by) => done(status ?? by)));
     assert.ok(await until(() => alive(l)));
     child.kill(signal);
-    assert.ok([code, signal].includes(await ended as never));
+    assert.equal(await ended, code);
     assert.ok(await until(() => !alive(l)), "the download is still running");
     assert.deepEqual(leftovers(l), []);
   });
@@ -295,10 +365,29 @@ test("the network has a time limit", async () => {
   assert.ok(await until(() => !alive(l)));
 });
 
-test("git is told never to ask for a credential", () => {
+test("RADAMANTO_TIMEOUT out of range is an error", () => {
   const l = setUp();
-  fakeGit(l, `if (args.includes("fetch")) { console.error(process.env.GIT_TERMINAL_PROMPT, JSON.stringify(process.env.GIT_ASKPASS)); process.exit(1); }`);
-  assert.match(run(l, ["fetch", "a"], { GIT_ASKPASS: "/bin/true" }).stderr, /0 ""/);
+  for (const value of ["-1", "0", "1.5", "x", "Infinity", "2147484"]) {
+    assert.deepEqual(run(l, ["fetch", "a"], { RADAMANTO_TIMEOUT: value }), { status: 1, stdout: "", stderr: "radamanto: RADAMANTO_TIMEOUT: must be a whole number of seconds, from 1 to 2147483\n" }, value);
+  }
+  assert.deepEqual([run(l, ["fetch", "a"], { RADAMANTO_TIMEOUT: "2147483" }).status, run(l, ["fetch", "a"], { RADAMANTO_TIMEOUT: "" }).status], [0, 0]);
+});
+
+test("git is told never to ask for a credential, and to use https only", () => {
+  const l = setUp();
+  fakeGit(l, `if (args.includes("fetch")) { const e = process.env; console.error(JSON.stringify([e.GIT_TERMINAL_PROMPT, e.GIT_ASKPASS, e.GIT_ALLOW_PROTOCOL])); process.exit(1); }`);
+  assert.match(run(l, ["fetch", "a"], { GIT_ASKPASS: "/bin/true", GIT_ALLOW_PROTOCOL: "http" }).stderr, /\["0","","https"\]/);
+});
+
+test("the output that cannot be written is an error, unless the reader left", { skip: !existsSync("/dev/full") }, async () => {
+  const l = setUp(), full = openSync("/dev/full", "w");
+  const { status, stderr } = spawnSync(program(l), ["list"], { ...options(l), encoding: "utf8", stdio: ["ignore", full, "pipe"] });
+  closeSync(full);
+  assert.equal(status, 1);
+  assert.match(stderr, /^radamanto: .*ENOSPC/);
+  const { child, ended } = start(l, ["list"]);
+  child.stdout.destroy();
+  assert.deepEqual(await ended, { status: 0, stdout: "", stderr: "" });
 });
 
 test("help, usage and exit codes", () => {
@@ -312,17 +401,24 @@ test("help, usage and exit codes", () => {
   assert.match(run(l, ["help"], { LC_ALL: "pt_BR.UTF-8" }).stdout, /^uso: /);
   assert.deepEqual(run(l, ["fetch"]), { status: 1, stdout: "", stderr: "radamanto: usage: radamanto fetch <id>... | --all\n" });
   assert.deepEqual(run(l, ["diff"]), { status: 1, stdout: "", stderr: "radamanto: usage: radamanto diff <id>\n" });
-  assert.deepEqual(run(l, ["fetch", "constructor", "a"]).status, 1);
+  assert.deepEqual(run(l, ["fetch", "constructor"]).stderr, "radamanto: unknown skill: constructor (see: radamanto list)\n");
+  assert.deepEqual(run(l, ["fetch", "a\u001b[2J"]).stderr, "radamanto: unknown skill: a\\u{1b}[2J (see: radamanto list)\n");
   assert.deepEqual(run(l, ["fetch", "nope"]), { status: 1, stdout: "", stderr: "radamanto: unknown skill: nope (see: radamanto list)\n" });
   assert.equal(run(l, ["list"]).stdout, `${"a".padEnd(32)} ${"o/r".padEnd(34)} ${l.commit.slice(0, 12)}  MIT\n`);
 });
 
-test("files in the current folder do not run", () => {
-  const l = setUp();
+// Each README says how to run the program with Bun; these are its words.
+const bun = process.env.PATH!.split(delimiter).map((dir) => join(dir, "bun")).find(existsSync);
+const withBun = (file: string) => /`bun (.*?)scripts\/radamanto\b/.exec(readFileSync(join(import.meta.dirname, "..", file), "utf8"))![1].split(" ").filter(Boolean);
+const runtimes: [string, () => string[]][] = [["Node", () => []], ...["README.md", "README.pt-BR.md"].map((file): [string, () => string[]] => [`Bun, as in ${file}`, () => [bun!, ...withBun(file)]])];
+for (const [name, words] of runtimes) test(`files in the current folder do not run: ${name}`, { skip: name !== "Node" && !bun && "bun is not installed" }, () => {
+  const l = setUp(), [command, ...args] = [...words(), program(l), "list"];
   write(join(l.cwd, "bunfig.toml"), 'preload = ["./evil.ts"]\n');
+  write(join(l.cwd, ".env"), "RADAMANTO_TIMEOUT=x\n");
   write(join(l.cwd, "evil.ts"), 'require("node:fs").writeFileSync("ran", "")\n');
   write(join(l.cwd, "package.json"), '{ "type": "commonjs" }');
-  assert.equal(run(l, ["list"]).status, 0);
+  const { status, stderr } = spawnSync(command, args, { ...options(l), encoding: "utf8" });
+  assert.deepEqual([status, stderr], [0, ""]);
   assert.equal(existsSync(join(l.cwd, "ran")), false);
 });
 
@@ -336,11 +432,60 @@ test("advisories: only a signed feed is read", () => {
   const { privateKey, publicKey } = generateKeyPairSync("ed25519");
   const key = publicKey.export({ type: "spki", format: "pem" }).toString();
   const one = { id: "X-1", severity: "high", title: "t", platforms: ["hermes"], affected: ["hermes@*"] };
-  const feed = Buffer.from(JSON.stringify({ advisories: [one, { id: "X-2", severity: "low", title: "u" }] }));
+  const updated = "2026-01-02", feed = Buffer.from(JSON.stringify({ updated, advisories: [one, { id: "X-2", severity: "low", title: "u" }] }));
   const signature = sign(null, feed, privateKey).toString("base64");
-  assert.equal(advisories(feed, signature, "hermes", key), "X-1\thigh\tt");
-  assert.deepEqual(JSON.parse(advisories(feed, signature, "X-1", key)), one);
-  assert.equal(advisories(feed, signature, "other", key), "");
-  assert.throws(() => advisories(Buffer.concat([feed, Buffer.from(" ")]), signature, "hermes", key), /signature/);
-  assert.throws(() => advisories(feed, signature, "hermes"), /signature/);
+  assert.deepEqual(advisories(feed, signature, "hermes", key), { updated, text: "X-1\thigh\tt" });
+  assert.deepEqual(JSON.parse(advisories(feed, signature, "X-1", key).text), one);
+  assert.deepEqual(advisories(feed, signature, "other", key), { updated, text: "" });
+  assert.throws(() => advisories(Buffer.concat([feed, Buffer.from(" ")]), signature, "hermes", key), /signature|assinatura/);
+  assert.throws(() => advisories(feed, signature, "hermes"), /signature|assinatura/);
 });
+
+// Runs `advisories hermes` against a server of this process. The program's own checks stay, except for the signature.
+async function askFeed(t: TestContext, answer: RequestListener, env?: NodeJS.ProcessEnv) {
+  const l = setUp(), server = createServer(answer), stub = join(l.dir, "stub.cjs");
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  write(stub, `const real = fetch;
+globalThis.fetch = (url, options) => real(String(url).replace("https://clawsec.prompt.security", "http://127.0.0.1:${(server.address() as AddressInfo).port}"), options);
+require("node:crypto").verify = () => true;
+require("node:module").syncBuiltinESMExports();
+`);
+  return start(l, ["advisories", "hermes"], { NODE_OPTIONS: `--require=${stub}`, ...env }).ended;
+}
+
+test("advisories: third-party text is made visible, and the date of the feed goes to stderr", async (t) => {
+  const feed = JSON.stringify({ updated: "2026-01-02\u001b", advisories: [{ id: "X-1", severity: "low", title: "a\u001b[2Jb", platforms: ["hermes"] }] });
+  assert.deepEqual(await askFeed(t, (_, answer) => answer.end(feed)),
+    { status: 0, stdout: "X-1\tlow\ta\\u{1b}[2Jb\n", stderr: "radamanto: feed updated on 2026-01-02\\u{1b}\n" });
+});
+
+test("advisories: an HTTP error is an error", async (t) => {
+  const { status, stdout, stderr } = await askFeed(t, (_, answer) => answer.writeHead(503).end('{"advisories":[]}'));
+  assert.deepEqual([status, stdout], [1, ""]);
+  assert.match(stderr, /^radamanto: feed\.json(\.sig)?: HTTP 503\n$/);
+});
+
+for (const [name, slow] of [["the answer", false], ["the body", true]] as const) {
+  test(`advisories: ${name} has a time limit`, { timeout: 20_000 }, async (t) => {
+    const { status, stderr } = await askFeed(t, (_, answer) => { if (slow) answer.write("{"); }, { RADAMANTO_TIMEOUT: "1" });
+    assert.equal(status, 1);
+    assert.match(stderr, /^radamanto: feed\.json.*timeout/);
+  });
+}
+
+for (const [file, limit] of [["feed.json", 32 * 1024 * 1024], ["feed.json.sig", 4096]] as const) {
+  test(`advisories: ${file} has a size limit`, { timeout: 60_000 }, async (t) => {
+    let sent = 0;
+    const { status, stderr } = await askFeed(t, (request, answer) => {
+      if (!request.url!.endsWith(`/${file}`)) return void answer.end("{}");
+      const more = () => {
+        while (sent < limit + 64 * 1024 * 1024) { sent += 65536; if (!answer.write(Buffer.alloc(65536, " "))) return; }
+        answer.end();
+      };
+      answer.on("drain", more);
+      more();
+    });
+    assert.deepEqual([status, stderr], [1, `radamanto: ${file}: larger than ${limit} bytes\n`]);
+  });
+}

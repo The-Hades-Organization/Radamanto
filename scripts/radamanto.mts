@@ -18,12 +18,13 @@ const pt = (env.LC_ALL || env.LC_MESSAGES || env.LANG || "").startsWith("pt");
 const m = (english: string, portuguese: string) => (pt ? portuguese : english);
 const indexFile = join(import.meta.dirname, "..", "skills.json");
 const cache = resolve(env.RADAMANTO_CACHE || join(env.XDG_CACHE_HOME || join(homedir(), ".cache"), "radamanto"));
-const seconds = Number(env.RADAMANTO_TIMEOUT) || 120;
+let seconds = 120; // RADAMANTO_TIMEOUT changes it, in main()
 const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 // Shows control and invisible characters as \u{…}: they could hide text from the reader or drive the terminal.
+// U+2800, a blank braille cell, is the one that no Unicode property covers.
 export const visible = (text: string) =>
-  text.replace(/(?!\t|\r?\n)[\p{Cc}\p{Cf}]/gu, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`);
+  text.replace(/(?!\t|\r?\n)[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]/gu, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`);
 
 // ---- Index
 
@@ -86,14 +87,20 @@ function temporaryFolder(): string {
 // user or the system, because hooks, filters and fsmonitor are commands. It never asks for a credential.
 const clean = Object.fromEntries(Object.entries(env).filter(([name]) => !name.startsWith("GIT_")));
 const gitEnv: NodeJS.ProcessEnv = {
-  ...clean, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_ATTR_NOSYSTEM: "1",
+  ...clean, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1",
   GIT_TERMINAL_PROMPT: "0", GIT_ASKPASS: "", GIT_ALLOW_PROTOCOL: "https",
 };
 
-// Runs in its own process group, so that ending it also ends the programs git calls.
+class GitError extends Error {
+  code: number | null;
+  constructor(message: string, code: number | null) { super(message); this.code = code; }
+}
+
+// Runs in its own process group, so that ending it also ends the programs git calls. It starts at the root because the
+// current folder may be a hostile or broken repository, and git reads the configuration of the one it starts in.
 function git(args: string[], extra: NodeJS.ProcessEnv = gitEnv): Promise<string> {
   return new Promise((done, fail) => {
-    const child = spawn("git", args, { env: extra, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn("git", args, { cwd: "/", env: extra, detached: true, stdio: ["ignore", "pipe", "pipe"] });
     const out: Buffer[] = [], err: Buffer[] = [];
     let late = false;
     running.add(child);
@@ -108,17 +115,21 @@ function git(args: string[], extra: NodeJS.ProcessEnv = gitEnv): Promise<string>
     child.on("close", (code) => {
       end();
       if (code === 0) done(Buffer.concat(out).toString());
-      else fail(new Error(late ? m(`no answer in ${seconds}s`, `sem resposta em ${seconds}s`) : Buffer.concat(err).toString().trim() || `git: ${code}`));
+      else fail(new GitError(late ? m(`no answer in ${seconds}s`, `sem resposta em ${seconds}s`) : Buffer.concat(err).toString().trim() || `git: ${code}`, code));
     });
   });
 }
 
-// The proxy and the certificate file are the two settings of the user that a download may need.
+// The proxy and the certificate file, for every address or for one, are the settings of the user that a download may need.
 let network: Promise<NodeJS.ProcessEnv> | undefined;
 const networkEnv = () => (network ??= (async () => {
   const found: string[][] = [];
   for (const scope of ["--system", "--global"]) {
-    const out = await git(["config", scope, "--includes", "-z", "--get-regexp", "^http\\.(proxy|sslcainfo)$"], clean).catch(() => "");
+    const out = await git(["config", scope, "--includes", "-z", "--get-regexp", "^http\\.(.*\\.)?(proxy|sslcainfo)$"], clean).catch((error) => {
+      // 1 is "no such setting", the common case.
+      if (error.code !== 1) console.error(`radamanto: ${m("going on without the proxy settings of git", "seguindo sem as configurações de proxy do git")}: ${visible(reason(error))}`);
+      return "";
+    });
     for (const row of out.split("\0")) if (row.includes("\n")) found.push([row.slice(0, row.indexOf("\n")), row.slice(row.indexOf("\n") + 1)]);
   }
   const result: NodeJS.ProcessEnv = { ...gitEnv, GIT_CONFIG_COUNT: String(found.length) };
@@ -130,9 +141,12 @@ const networkEnv = () => (network ??= (async () => {
 
 const object = (type: string, body: Buffer) => createHash("sha1").update(`${type} ${body.length}\0`).update(body).digest();
 
+// In bytes: as text, a name that is not UTF-8 turns into another name, which may exist and be harmless.
+const realPath = (path: string | Buffer) => realpathSync.native(path, { encoding: "buffer" });
+
 // The hash git gives to a folder, from what is on disk: a file that is new, missing, renamed, changed or with another
 // mode changes the result. An empty folder also does, since git has none; a submodule arrives as one. Names are bytes.
-export function treeHash(dir: string | Buffer, top = realpathSync(dir)): Buffer {
+export function treeHash(dir: string | Buffer, top = realPath(dir)): Buffer {
   const rows = readdirSync(dir, { encoding: "buffer" }).map((name) => {
     const path = Buffer.concat([Buffer.from(dir), Buffer.from(sep), name]), stat = lstatSync(path);
     const refuse = (why: string) => new Error(`${JSON.stringify(path.toString())}: ${why}`);
@@ -140,9 +154,10 @@ export function treeHash(dir: string | Buffer, top = realpathSync(dir)): Buffer 
     if (stat.isDirectory()) [mode, content] = ["40000", treeHash(path, top)];
     else if (stat.isFile()) [mode, content] = [stat.mode & 0o100 ? "100755" : "100644", object("blob", readFileSync(path))];
     else if (stat.isSymbolicLink()) {
-      let target = "";
-      try { target = realpathSync(path); } catch { /* broken link */ }
-      if (!(target + sep).startsWith(top + sep)) throw refuse(m("link to outside the skill", "link para fora da skill"));
+      const slash = Buffer.from(sep), prefix = Buffer.concat([top, slash]);
+      let target = Buffer.alloc(0);
+      try { target = Buffer.concat([realPath(path), slash]); } catch { /* broken link */ }
+      if (!target.subarray(0, prefix.length).equals(prefix)) throw refuse(m("link to outside the skill", "link para fora da skill"));
       [mode, content] = ["120000", object("blob", readlinkSync(path, { encoding: "buffer" }))];
     } else throw refuse(m("not a file, folder or link", "não é arquivo, pasta nem link"));
     return { order: stat.isDirectory() ? Buffer.concat([name, Buffer.from("/")]) : name, row: [Buffer.from(`${mode} `), name, Buffer.from([0]), content] };
@@ -154,9 +169,9 @@ export function treeHash(dir: string | Buffer, top = realpathSync(dir)): Buffer 
 async function repository(source: string, refs: string[], failed: string): Promise<string> {
   const dir = temporaryFolder(), network = await networkEnv();
   await git(["init", "-q", dir]);
-  // Upstream attributes could rewrite the files on checkout, or hide them from the diff.
+  // Upstream attributes could rewrite the files on checkout.
   mkdirSync(join(dir, ".git", "info"), { recursive: true });
-  writeFileSync(join(dir, ".git", "info", "attributes"), "* !diff !text !eol !ident !filter !working-tree-encoding\n");
+  writeFileSync(join(dir, ".git", "info", "attributes"), "* !eol !ident !working-tree-encoding\n");
   await git(["-C", dir, "remote", "add", "origin", `https://github.com/${source}.git`]);
   await git(["-C", dir, "fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", ...refs], network)
     .catch((error) => { throw new Error(`${failed}: ${reason(error)}`); });
@@ -243,22 +258,31 @@ function list(index: Index) {
 const clawsec = "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAS7nijfMcUoOBCj4yOXJX+GYGv2pFl2Yaha1P4v5Cm6A=\n-----END PUBLIC KEY-----\n";
 
 // Reads the feed only if its signature verifies. The query is a runtime's name, for the list, or an advisory's id, for all of it.
-export function advisories(feed: Buffer, signature: string, query: string, key = clawsec): string {
+export function advisories(feed: Buffer, signature: string, query: string, key = clawsec): { updated: string; text: string } {
   if (!verify(null, feed, key, Buffer.from(signature, "base64"))) throw new Error(m("the feed's signature is not valid", "a assinatura do feed não confere"));
-  const all: { id: string; severity: string; title: string; platforms?: string[] }[] = JSON.parse(feed.toString()).advisories;
+  const { updated, advisories: all }: { updated: string; advisories: { id: string; severity: string; title: string; platforms?: string[] }[] } = JSON.parse(feed.toString());
   const one = all.find(({ id }) => id === query);
-  if (one) return JSON.stringify(one, null, 2);
-  return all.filter((a) => a.platforms?.includes(query)).map((a) => [a.id, a.severity, a.title].join("\t")).join("\n");
+  if (one) return { updated, text: JSON.stringify(one, null, 2) };
+  return { updated, text: all.filter((a) => a.platforms?.includes(query)).map((a) => [a.id, a.severity, a.title].join("\t")).join("\n") };
 }
 
-async function queryAdvisories(query: string): Promise<string> {
-  const get = async (name: string) => {
-    const answer = await fetch(`https://clawsec.prompt.security/advisories/${name}`, { signal: AbortSignal.timeout(seconds * 1000) })
-      .catch((error) => { throw new Error(`${name}: ${reason(error.cause ?? error)}`); });
-    if (!answer.ok) throw new Error(`${name}: HTTP ${answer.status}`);
-    return Buffer.from(await answer.arrayBuffer());
+async function queryAdvisories(query: string) {
+  const get = async (name: string, limit: number) => {
+    try {
+      const answer = await fetch(`https://clawsec.prompt.security/advisories/${name}`, { signal: AbortSignal.timeout(seconds * 1000) });
+      if (!answer.ok) throw new Error(`HTTP ${answer.status}`);
+      const parts: Uint8Array[] = [];
+      let size = 0;
+      for await (const part of answer.body ?? []) {
+        if ((size += part.length) > limit) throw new Error(m(`larger than ${limit} bytes`, `maior que ${limit} bytes`));
+        parts.push(part);
+      }
+      return Buffer.concat(parts);
+    } catch (error) {
+      throw new Error(`${name}: ${reason((error as Error).cause ?? error)}`);
+    }
   };
-  const [feed, signature] = await Promise.all([get("feed.json"), get("feed.json.sig")]);
+  const [feed, signature] = await Promise.all([get("feed.json", 32 * 1024 * 1024), get("feed.json.sig", 4096)]);
   return advisories(feed, signature.toString(), query);
 }
 
@@ -287,13 +311,21 @@ const each = (ids: string[], run: (id: string) => Promise<string>) =>
 
 export async function main([command = "help", ...args]: string[]) {
   process.on("exit", cleanUp);
-  for (const [signal, code] of [["SIGHUP", 129], ["SIGINT", 130], ["SIGTERM", 143]] as const) process.on(signal, () => process.exit(code));
-  // The reader left, as in `radamanto list | head -1`.
-  process.stdout.on("error", () => process.exit());
+  for (const [signal, code] of [["SIGHUP", 129], ["SIGINT", 130], ["SIGQUIT", 131], ["SIGTERM", 143]] as const) process.on(signal, () => process.exit(code));
+  process.stdout.on("error", (error: NodeJS.ErrnoException) => {
+    // EPIPE: the reader left, as in `radamanto list | head -1`.
+    if (error.code !== "EPIPE") complain(error);
+    process.exit();
+  });
 
   const usage = (text: string) => new Error(`${m("usage", "uso")}: radamanto ${text}`);
   try {
     if (["help", "--help", "-h"].includes(command)) return console.log(help());
+    if (env.RADAMANTO_TIMEOUT) {
+      seconds = Number(env.RADAMANTO_TIMEOUT);
+      // Above this limit, setTimeout fires at once.
+      if (!Number.isInteger(seconds) || seconds < 1 || seconds > 2_147_483) throw new Error(`RADAMANTO_TIMEOUT: ${m("must be a whole number of seconds, from 1 to 2147483", "precisa ser um número inteiro de segundos, de 1 a 2147483")}`);
+    }
     const index = readIndex(), all = Object.keys(index.skills).sort();
     switch (command) {
       case "list": return list(index);
@@ -308,8 +340,10 @@ export async function main([command = "help", ...args]: string[]) {
         return;
       case "advisories": {
         if (args.length !== 1) throw usage("advisories <runtime | id>");
-        const found = await queryAdvisories(args[0]);
-        if (found) console.log(visible(found));
+        const { updated, text } = await queryAdvisories(args[0]);
+        // An old feed still has a valid signature: only the date gives it away.
+        console.error(visible(`radamanto: ${m("feed updated on", "feed atualizado em")} ${updated}`));
+        if (text) console.log(visible(text));
         return;
       }
     }

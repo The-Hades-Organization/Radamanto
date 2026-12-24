@@ -14,7 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - An example of a proof written as a package outside the target's workspace.
 - The ram icon, the banners and the social preview.
 - `skills.json` records the git tree hash of each skill's folder, and `fetch` checks it against the files on disk. `radamanto tree <id>` prints it.
-- `radamanto advisories <runtime | id>` reads the ClawSec feed after verifying its signature.
+- `radamanto advisories <runtime | id>` reads the ClawSec feed after verifying its signature, and prints the date of the feed.
 - Tests of the script, against a local upstream.
 - CI: tests, consistency of the index, links and translations, and a download of every indexed skill.
 
@@ -36,9 +36,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - `fetch` run with `GIT_DIR` set, as inside a git hook, no longer adds a remote to that repository or moves its HEAD.
 - A cached skill with a new file, or with a change hidden from git, is refused.
-- Git configuration of the user, of the cache or of upstream can no longer run a command. The user's proxy and certificate file still apply.
+- Git configuration of the user, of the cache or of upstream can no longer run a command. The user's proxy and certificate file still apply, including those set for one address, and there is a warning if they cannot be read.
 - An invalid `skills.json` is an error in `fetch --all` and `outdated`, which used to exit with 0, and an invalid field is named.
 - Runs at the same time no longer fail on a git lock.
 - A link that leaves the skill's folder is refused.
 - `diff` shows control and invisible characters, and changes that upstream attributes would hide.
+- Output that cannot be written, as on a full disk, is an error.
 - The network has a time limit (`RADAMANTO_TIMEOUT`, 120 seconds) and git never asks for a credential. Ending the script ends its downloads.

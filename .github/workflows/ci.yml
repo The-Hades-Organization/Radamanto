@@ -24,5 +24,10 @@ jobs:
         with:
           node-version: 22.18.0 # the oldest version the scripts support
       - run: node --test scripts/radamanto.test.mts
+        env:
+          LC_ALL: C
+      - run: node --test scripts/radamanto.test.mts
+        env:
+          LC_ALL: pt_BR.UTF-8 # the script reads the variable: the locale does not need to be installed
       - run: node scripts/check.mts
       - run: scripts/radamanto fetch --all
