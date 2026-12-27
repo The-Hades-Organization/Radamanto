@@ -4,6 +4,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-27
+
+First stable version. The commands, the formats and the states are those of 0.3.0, and a change that breaks one of them now waits for a new major version: [COMPATIBILITY.md](COMPATIBILITY.md) lists them. There was no release candidate and no trial period after 0.3.0. The READMEs say what was not tested.
+
+### Added
+
+- What to try before recording that a browser or raw sockets are missing: any browser on the machine, and a network namespace.
+
+### Changed
+
+- **If you already installed it:** check out the tag; there is nothing else to do. To go back, check out `v0.3.0`: run folders and downloaded skills work in both.
+- What a run did not check opens the next run of the same project, and what two runs left comes first of all. The report says for how many runs each gap has been open.
+- Both READMEs say where Radamanto has been used, and what was not tested: Strix, agents of other vendors, and macOS. A run with Strix, which 0.3.0 asked for, is no longer a condition for 1.0.
+- `SECURITY.md` has one private way to report a flaw, the form on GitHub, and says what to do if it is not available.
+
 ## [0.3.0] - 2026-12-27
 
 The names and formats of the skill are now listed and kept. The method covers a target that cannot be built and a fix that arrives in a new version, after a run on a large Rust project whose maintainers wrote the fixes. Still untried, and needed for 1.0: a run with Strix.

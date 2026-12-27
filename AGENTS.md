@@ -28,6 +28,6 @@ This file is for working on this repository. To use the skill on a project, read
 - An id in `skills.json` has a row in the `SKILL.md` index, and the other way round.
 - Commits follow `<type>: <description>` (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`). Add a line to `CHANGELOG.md` under `Unreleased`.
 
-To release, in one pull request: change `version` in `scripts/radamanto.mts` and the tag in the install command of both READMEs, and turn `Unreleased` in `CHANGELOG.md` into a dated version that says what a person who updates has to do. `check.mts` compares the three. After the merge, tag that commit of `main` as `vX.Y.Z` once its CI is green.
+To release, in one pull request: change `version` in `scripts/radamanto.mts` and the tag in the install command of both READMEs, and turn `Unreleased` in `CHANGELOG.md` into a dated version that says what a person who updates has to do. `check.mts` compares the three. A candidate (`X.Y.Z-rc.N`) leaves the install command at the last stable version, and its GitHub release is a prerelease. After the merge, tag that commit of `main` as `vX.Y.Z` once its CI is green.
 
 Run `node --test scripts/radamanto.test.mts` and `node scripts/check.mts` before opening a pull request.

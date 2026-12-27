@@ -21,7 +21,7 @@ Talk to the user and write the report in the user's language. Arguments also wor
 | Review a PR, branch or diff | 1, 2 (the change only), 3, 4, 8; fix if asked |
 | Known finding: confirm | 1, 3, 4, 8 |
 | Known finding: fix | 1, 3 to 8 |
-| A new version of a project audited before | 1 (the targets and what changed), 6 against the new version, 7 on what changed, 8 |
+| A new version of a project audited before | 1 (the targets and what changed), 6 against the new version, 2 to 4 on what the last run left uncovered, 7 on what changed, 8 |
 | Dependencies, CI, threats, or vetting a skill | the matching index row, then 8 |
 
 ## Using an indexed skill
@@ -107,6 +107,8 @@ If the request leaves open what to analyze, whether you may change the code, or 
 Read [references/stacks.md](references/stacks.md) and identify every stack from the manifests, including those in subfolders. If the repository is not the user's, its build and tests are hostile code too: read "Where to run" in [references/exploitation.md](references/exploitation.md) before you run them. Run the build and tests for a baseline (in a workspace too big for your time or disk, the packages the attacks will touch; record which; if the target cannot be built here at all, see "Without a build" in [references/exploitation.md](references/exploitation.md)), and note what they create in the repository or in temporary folders so you can remove it at the end. List the entry points for untrusted data, the assets and the trust boundaries.
 
 **Done when:** each stack has a chosen tool or a recorded gap, each entry point is listed, and the test result before any change is recorded.
+
+In an audit, with or without fixes, or in a run on a new version, check if the project was audited before, and read the coverage of the last report of one of those routes. What it says was not checked opens the reading of phase 2, before any new code. A review of a change stays within the change. If an item was already open in the run before that one, it comes first of all, and leaving it again takes a new attempt, recorded with what stopped it.
 
 ### 2. Hunt
 
