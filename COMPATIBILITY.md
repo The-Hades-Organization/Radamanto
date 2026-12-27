@@ -42,6 +42,8 @@ In Claude Code, a link called `radamanto` in `~/.claude/skills` still gives `/ra
 | `scripts/rhadamanthys advisories <id>` | the advisory, in JSON |
 | `scripts/rhadamanthys runs` | one project per line |
 | `scripts/rhadamanthys runs <project>` | one absolute path per line, newest run first; runs of the same minute are in the order of their names, reversed |
+| `scripts/rhadamanthys sarif <run>` | the open findings of the run, in SARIF 2.1.0. `<run>` is a run folder or its `findings.json` |
+| `scripts/rhadamanthys compare <run> <run>` | one finding per line, separated by tabs: `new`, `gone`, `changed` or `same`; id before, id now, state before, state now (`-` where there is none); title |
 | `scripts/rhadamanthys --version` | `rhadamanthys <version>` |
 
 `fetch` and `tree` take `--all` in place of the ids. They and `outdated` print the skills in no fixed order. Notes and errors go to standard error. The exit code is 0 on success, 1 on any error, including one skill among several, and 64 for an unknown command. A command ended by a signal exits with 128 plus its number.
@@ -65,6 +67,7 @@ In Claude Code, a link called `radamanto` in `~/.claude/skills` still gives `/ra
 | `proofs/<id>/` | the proof, its command and its output |
 | `scope.md` | what the user authorized in a staging environment |
 | `disclosure/<id>.md` | the draft of a report or advisory, for the user to send |
+| `findings.json` | the same findings for programs, in [this format](references/findings-format.md) |
 | `report.md` | the report |
 
 - **Id:** `R-` and a number with at least two digits. It does not change during a run.

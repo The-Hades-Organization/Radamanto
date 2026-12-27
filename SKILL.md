@@ -179,8 +179,8 @@ Every new candidate goes back to phase 3.
 
 ### 8. Report
 
-Write `report.md` in the run folder from the template in [references/report.md](references/report.md), or [references/report.pt-BR.md](references/report.pt-BR.md) for a user who writes in Portuguese. In the chat, give the summary and the file's path.
+Write `report.md` in the run folder from the template in [references/report.md](references/report.md), or [references/report.pt-BR.md](references/report.pt-BR.md) for a user who writes in Portuguese. Write `findings.json` beside it, as [references/findings-format.md](references/findings-format.md) says. In the chat, give the summary and the file's path.
 
 When a finding affects a published version or someone else's code, read [references/disclosure.md](references/disclosure.md) and offer the user the draft. The user is the one who sends or publishes it.
 
-**Done when:** every item in `findings.md` appears in the report with its state, each claim of "fixed" cites the command that proves it, the coverage gaps are listed, and the repository contains only the fixes and the new tests.
+**Done when:** every item in `findings.md` appears in the report and in `findings.json` with its state, `compare` reads that file, each claim of "fixed" cites the command that proves it, the coverage gaps are listed, and the repository contains only the fixes and the new tests.

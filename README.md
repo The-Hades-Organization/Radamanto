@@ -100,7 +100,7 @@ You can also ask in your own words, in English or Portuguese. The report comes i
 | 7. New gaps | The same flaw searched for elsewhere, and the fix itself reviewed |
 | 8. Report | Cause, exploitation, fix and new attack for each finding, plus what was not covered |
 
-The report and the proofs go to `~/.local/state/rhadamanthys/`, outside the repository under analysis. To resume a run that was interrupted, ask the agent to continue it; `scripts/rhadamanthys runs <project>` shows the folders, newest first.
+The report and the proofs go to `~/.local/state/rhadamanthys/`, outside the repository under analysis. To resume a run that was interrupted, ask the agent to continue it; `scripts/rhadamanthys runs <project>` shows the folders, newest first. `scripts/rhadamanthys compare <run> <run>` lists what changed between two of them, and `scripts/rhadamanthys sarif <run>` prints the open findings as SARIF.
 
 The agent asks before attacking anything that is not a local copy, sending code off the machine, running something paid, or installing tools on the system. It commits only when you ask. Reports to maintainers, advisories and CVE requests come out as drafts, and you send them.
 

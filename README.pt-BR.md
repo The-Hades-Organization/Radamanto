@@ -100,7 +100,7 @@ Você também pode pedir com as suas palavras, em português ou inglês. O relat
 | 7. Novas brechas | A mesma falha procurada no resto do código, e a própria correção revisada |
 | 8. Relatar | Causa, exploração, correção e novo ataque de cada achado, mais o que não foi coberto |
 
-O relatório e as provas ficam em `~/.local/state/rhadamanthys/`, fora do repositório analisado. Para retomar uma execução interrompida, peça ao agente para continuar; o `scripts/rhadamanthys runs <projeto>` mostra as pastas, da mais recente para a mais antiga.
+O relatório e as provas ficam em `~/.local/state/rhadamanthys/`, fora do repositório analisado. Para retomar uma execução interrompida, peça ao agente para continuar; o `scripts/rhadamanthys runs <projeto>` mostra as pastas, da mais recente para a mais antiga. O `scripts/rhadamanthys compare <execução> <execução>` lista o que mudou entre duas delas, e o `scripts/rhadamanthys sarif <execução>` mostra os achados abertos em SARIF.
 
 O agente pergunta antes de atacar algo que não seja uma cópia local, enviar código para fora da máquina, rodar algo pago ou instalar ferramentas no sistema. Ele só faz commit quando você pede. Avisos a mantenedores, advisories e pedidos de CVE saem como rascunho, e quem envia é você.
 

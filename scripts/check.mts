@@ -2,6 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { states as known } from "./findings.mts";
 import { help, problem, version, type Index } from "./rhadamanthys.mts";
 
 process.chdir(join(import.meta.dirname, ".."));
@@ -32,6 +33,7 @@ const cycle = skill.split("\n## The cycle\n")[1].split("\n### ")[0];
 const states = Array.from(cycle.matchAll(/^- `([^`]+)`: /gm), (match) => match[1]);
 const promised = Array.from((/^- \*\*State:\*\* (.+)$/m.exec(compatibility)?.[1] ?? "").matchAll(/`([^`]+)`/g), (match) => match[1]);
 if (!states.length || states.join() !== promised.join()) bad.push(`the states differ: SKILL.md has ${states.join(", ")}; COMPATIBILITY.md has ${promised.join(", ")}`);
+if (states.join() !== known.join()) bad.push(`the states differ: SKILL.md has ${states.join(", ")}; scripts/findings.mts has ${known.join(", ")}`);
 const commands = Array.from(help().matchAll(/^  (?:--)?([a-z]+)/gm), (match) => match[1]);
 const listed = Array.from(compatibility.matchAll(/^\| `scripts\/rhadamanthys (?:--)?([a-z]+)/gm), (match) => match[1]);
 const missing = [...commands.filter((name) => !listed.includes(name)), ...listed.filter((name) => !commands.includes(name))];

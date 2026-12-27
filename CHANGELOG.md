@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - [references/fuzzing.md](references/fuzzing.md): when to fuzz, for how long, and how to turn a crash into a proof.
 - [references/real-environment.md](references/real-environment.md): systemd, a database restore, TLS and graphical interfaces; a disposable virtual machine; and staging, only with the user's authorization, a written scope and limits. The recipe for the virtual machine comes from the documentation and was not run.
 - [references/disclosure.md](references/disclosure.md): affected versions, advisory, CVE and the maintainer of someone else's code. The agent prepares the draft; the user sends it.
+- `findings.json` beside the report, in [this format](references/findings-format.md), and two commands that read it: `sarif`, for the open findings in the format GitHub code scanning takes, and `compare`, for what changed between two runs. Neither sends anything.
 - Rows for Android and iOS in the stacks, and what to look for in a mobile app.
 
 ### Changed

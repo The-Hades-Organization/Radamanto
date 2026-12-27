@@ -13,6 +13,7 @@ This file is for working on this repository. To use the skill on a project, read
 | `scripts/rhadamanthys` | The command: checks the Node version and loads `rhadamanthys.mts`. Plain JavaScript, so an old Node can read it |
 | `scripts/radamanto` | The same file as `scripts/rhadamanthys`, for whoever installed it under its former name. See `COMPATIBILITY.md` |
 | `scripts/rhadamanthys.mts` | Downloads the indexed skills, checks them and compares them with upstream |
+| `scripts/findings.mts` | Reads `findings.json`, turns it into SARIF and compares two of them |
 | `scripts/rhadamanthys.test.mts` | Its tests, against a local upstream |
 | `scripts/check.mts` | Checks the index, version, the states and commands in `COMPATIBILITY.md`, links, translations and artwork |
 | `evals/` | Projects with planted flaws, their answer keys and a scorer, to measure the skill. **Vulnerable on purpose**: see its README |
