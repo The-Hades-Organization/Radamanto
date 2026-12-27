@@ -22,12 +22,14 @@ Duas regras sustentam tudo. Um achado só vale com prova, e uma correção só v
 > - **Projetos pequenos de teste**, em Rust, Perl e JavaScript: o ciclo completo, com as correções.
 > - **CodeQL:** uma execução da skill dele num projeto pequeno com falhas plantadas, em que ele apontou uma de quatro falhas de fluxo de dados.
 >
-> Não foram testados: o Strix, agentes de outros fornecedores além da Anthropic, e os scripts no macOS.
+> Não foram testados: o Strix, agentes de outros fornecedores além da Anthropic, os scripts no macOS, e a receita de máquina virtual.
+>
+> Medido: em 24 execuções, sobre três projetos pequenos com falhas plantadas, a 1.2.0 não perdeu nada do que a 1.0.0 achava com regularidade, e achou mais em dois deles. Esses dois são os que inspiraram o texto dela; no projeto novo, as duas acharam tudo. Foi um modelo só, e a medição cobriu achar, e não provar. [Os números e seus limites, em inglês](evals/README.md#results).
 
 ## Instalar
 
 ```sh
-git clone --branch v1.1.0 https://github.com/The-Hades-Organization/Rhadamanthys.git
+git clone --branch v1.2.0 https://github.com/The-Hades-Organization/Rhadamanthys.git
 mkdir -p ~/.claude/skills
 ln -sn "$PWD/Rhadamanthys" ~/.claude/skills/rhadamanthys
 ```
@@ -58,13 +60,13 @@ As skills já baixadas ficam em `~/.cache/rhadamanthys`. Quando uma versão fixa
 
 ### Se você instalou a Radamanto
 
-Radamanto é o nome anterior, até a 1.0.0. Para atualizar, bastam `git fetch --tags` e `git checkout v1.1.0`: o comando, as variáveis, as pastas e o `/radamanto` antigos continuam funcionando. Para usar o nome novo em tudo, rode isto na pasta onde está o seu clone, em bash ou no fish 3 ou mais novo. Se o seu clone ou o seu link tiver outro nome, troque nos comandos:
+Radamanto é o nome anterior, até a 1.0.0. Para atualizar, bastam `git fetch --tags` e `git checkout v1.2.0`: o comando, as variáveis, as pastas e o `/radamanto` antigos continuam funcionando. Para usar o nome novo em tudo, rode isto na pasta onde está o seu clone, em bash ou no fish 3 ou mais novo. Se o seu clone ou o seu link tiver outro nome, troque nos comandos:
 
 ```sh
 cd Radamanto &&
 git remote set-url origin https://github.com/The-Hades-Organization/Rhadamanthys.git &&
 git fetch --tags &&
-git checkout v1.1.0 &&
+git checkout v1.2.0 &&
 cd .. &&
 mv Radamanto Rhadamanthys &&
 rm ~/.claude/skills/radamanto &&
@@ -92,21 +94,21 @@ Você também pode pedir com as suas palavras, em português ou inglês. O relat
 | Fase | O que sai dela |
 |---|---|
 | 1. Reconhecer | Stacks, pontos de entrada, fronteiras de confiança e o resultado dos testes antes de qualquer mudança |
-| 2. Buscar | Candidatos vindos da leitura do código, da análise estática e das dependências |
+| 2. Buscar | Candidatos vindos da leitura do código, da análise estática, das dependências, de segredos no histórico do git e, em parsers, de fuzzing |
 | 3. Revisar | Falsos positivos descartados, cada um com o motivo |
-| 4. Explorar | Um script que prova cada achado contra uma cópia local |
+| 4. Explorar | Um script que prova cada achado contra uma cópia local, e os ataques que juntam falhas pequenas |
 | 5. Corrigir | A causa raiz corrigida, com um teste de regressão que falha no código antigo |
 | 6. Atacar de novo | O ataque original repetido, e tentativas de contornar a correção |
 | 7. Novas brechas | A mesma falha procurada no resto do código, e a própria correção revisada |
 | 8. Relatar | Causa, exploração, correção e novo ataque de cada achado, mais o que não foi coberto |
 
-O relatório e as provas ficam em `~/.local/state/rhadamanthys/`, fora do repositório analisado. Para retomar uma execução interrompida, peça ao agente para continuar; o `scripts/rhadamanthys runs <projeto>` mostra as pastas, da mais recente para a mais antiga.
+O relatório e as provas ficam em `~/.local/state/rhadamanthys/`, fora do repositório analisado. Para retomar uma execução interrompida, peça ao agente para continuar; o `scripts/rhadamanthys runs <projeto>` mostra as pastas, da mais recente para a mais antiga. O `scripts/rhadamanthys compare <execução> <execução>` lista o que mudou entre duas delas, e o `scripts/rhadamanthys sarif <execução>` mostra os achados abertos em SARIF.
 
-O agente pergunta antes de atacar algo que não seja uma cópia local, enviar código para fora da máquina, rodar algo pago ou instalar ferramentas no sistema. Ele só faz commit quando você pede.
+O agente pergunta antes de atacar algo que não seja uma cópia local, enviar código para fora da máquina, rodar algo pago ou instalar ferramentas no sistema. Ele só faz commit quando você pede. Avisos a mantenedores, advisories e pedidos de CVE saem como rascunho, e quem envia é você.
 
 ## Qualquer stack
 
-O [references/stacks.md](references/stacks.md) liga as stacks comuns às ferramentas de auditoria, análise estática e fuzzing. Para uma stack fora da tabela, ele dá um método que parte dos pontos sensíveis da linguagem. O projeto de teste em Perl era um desses casos.
+O [references/stacks.md](references/stacks.md) liga as stacks comuns às ferramentas de auditoria, análise estática e fuzzing. Para uma stack fora da tabela, ele dá um método que parte dos pontos sensíveis da linguagem. O projeto de teste em Perl era um desses casos. A mesma página diz em quais assuntos se aprofundar, conforme o que o projeto tem: modelo de linguagem, sessões, aplicativo de celular, configuração de nuvem.
 
 ## Skills indexadas
 

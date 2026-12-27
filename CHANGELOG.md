@@ -4,12 +4,31 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-27
+
+The agent now writes its own list of candidates before it opens a guide or runs a tool, and has guides for secrets, fuzzing, chains, mobile apps, real environments and disclosure. Every command, format and name of 1.1.0 still works, `radamanto` included.
+
+We compared 1.0.0 with this method in 24 runs on three small projects, and saw no loss: 82 flaws found of 96 chances, against 70, and no decoy accused by either. It found more in two of the three projects, and those two are the ones that inspired the new text. In the new project both found everything, so it shows no difference. With the answer key as it was before the runs, the difference is 7 and not 12. It was a single model, and only finding was measured, not proving. A run also costs more: 91 thousand tokens on average, against 69 thousand. [The numbers and their limits](evals/README.md#results).
+
 ### Added
 
 - [evals/](evals/README.md): four small projects with planted flaws and decoys, their answer keys and a scorer, to measure what an agent finds with a version of the skill. CI checks the projects and the scorer, without calling a model.
+- A table that goes from a sign in the project to the guide of `security-audit` to read: AI and MCP, sessions and OAuth, mobile and local IPC, cloud, protocols and six more subjects. The index only presented that skill as an expensive sweep.
+- The state `accepted`, for a confirmed finding that the owner decided not to fix. It comes back in the next audit as decided, and not as a question.
+- Chains: after the individual proofs, the agent looks for weaknesses that together make one attack, and proves the whole sequence.
+- [references/secrets.md](references/secrets.md): how to search the files and the history with `gitleaks` or `trufflehog`, without letting the repository silence the tool and without testing a secret on the real service.
+- [references/fuzzing.md](references/fuzzing.md): when to fuzz, for how long, and how to turn a crash into a proof.
+- [references/real-environment.md](references/real-environment.md): systemd, a database restore, TLS and graphical interfaces; a disposable virtual machine; and staging, only with the user's authorization, a written scope and limits. The recipe for the virtual machine comes from the documentation and was not run.
+- [references/disclosure.md](references/disclosure.md): affected versions, advisory, CVE and the maintainer of someone else's code. The agent prepares the draft; the user sends it.
+- `findings.json` beside the report, in [this format](references/findings-format.md), and two commands that read it: `sarif`, for the open findings in the format GitHub code scanning takes, and `compare`, for what changed between two runs. Neither sends anything.
+- Rows for Android and iOS in the stacks, and what to look for in a mobile app.
 
 ### Changed
 
+- **If you already installed it:** check out the tag; there is nothing else to do. A run folder from an older version can be resumed. A program that reads the states has to accept `accepted`. To go back, check out `v1.1.0`: it keeps your runs, and does not know `accepted`, `sarif` or `compare`.
+- The hunt starts with the agent's own list, saved before the first guide or tool, with a line for each entry point. A candidate no longer leaves the list without a reason.
+- In a small repository, the agent also reads the guides that match it.
+- The stack table no longer sends Swift and CocoaPods to `osv-scanner`, which does not read their lockfiles: it is `trivy`.
 - Both READMEs link to the website at its new address, rhadamanthys-hades.vercel.app.
 
 ## [1.1.0] - 2026-12-27

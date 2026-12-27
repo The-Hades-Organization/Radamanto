@@ -6,9 +6,10 @@ import { createHash, verify } from "node:crypto";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, resolve, sep } from "node:path";
+import { compare, open, parse, sarif, type Finding, type Findings } from "./findings.mts";
 
 // The last release; commits of `main` after it keep the number. `check.mts` compares it with CHANGELOG.md and the READMEs.
-export const version = "1.1.0";
+export const version = "1.2.0";
 
 type Source = { commit: string; license: string };
 type Entry = { source: string; root: string; tree: string; skill: string; entry?: string };
@@ -369,6 +370,40 @@ function listRuns(project?: string): void {
   );
 }
 
+// The findings.json of a run: the argument is the run folder or the file.
+function findingsAt(path: string): Findings {
+  try {
+    return parse(readFileSync(statSync(path).isDirectory() ? join(path, "findings.json") : path, "utf8"));
+  } catch (error) {
+    throw new Error(`${path}: ${reason(error)}`);
+  }
+}
+
+function printSarif(path: string) {
+  const all = findingsAt(path), ids = (test: (finding: Finding) => boolean) => all.findings.filter((f) => open(f) && test(f)).map(({ id }) => id).join(", ");
+  const noPlace = ids((f) => !f.locations.length), noSeverity = ids((f) => !f.severity);
+  if (noPlace) console.error(`${me}: ${m("without a location, GitHub does not show them", "sem localização, o GitHub não mostra")}: ${noPlace}`);
+  if (noSeverity) console.error(`${me}: ${m("without a severity, they go out as medium", "sem severidade, saem como medium")}: ${noSeverity}`);
+  const closed = all.findings.filter((f) => /^fixed *\(/.test(f.state) && !open(f)).map(({ id }) => id).join(", ");
+  if (closed) console.error(`${me}: ${m("left out as fixed, whatever the note says", "de fora por estarem corrigidos, apesar da nota")}: ${closed}`);
+  console.log(visibleJson(sarif(all, version)));
+}
+
+function printComparison(before: string, after: string) {
+  const last = findingsAt(before), current = findingsAt(after);
+  const used = new Set<string>();
+  if (JSON.stringify(last) !== JSON.stringify(current)) for (const { id, previous } of current.findings) {
+    if (previous && used.has(previous)) console.error(`${me}: ${id}: ${m(`another finding already has previous ${previous}`, `outro achado já tem previous ${previous}`)}`);
+    if (previous) used.add(previous);
+    if (previous && !last.findings.some((old) => old.id === previous)) console.error(`${me}: ${id}: ${m(`the other run has no ${previous}`, `a outra execução não tem ${previous}`)}`);
+  }
+  const changes = compare(last, current), guesses = changes.filter(({ guess }) => guess).map(({ before: old, after: now }) => `${now!.id} = ${old!.id}`).join(", ");
+  if (guesses) console.error(`${me}: ${m("paired by title or line; check each one and fill in previous", "ligados pelo título ou pela linha; confira cada um e preencha previous")}: ${guesses}`);
+  for (const { what, before: old, after: now } of changes) {
+    console.log([what, old?.id ?? "-", now?.id ?? "-", old?.state ?? "-", now?.state ?? "-", (now ?? old)!.title].map(oneLine).join("\t"));
+  }
+}
+
 export const help = () => m(`usage: ${me} <command>
   list              list the skills, their source, pinned commit and license
   fetch <id>...     download at the pinned commit and print the paths (--all for all)
@@ -377,6 +412,8 @@ export const help = () => m(`usage: ${me} <command>
   tree <id>...      print the hash for the "tree" field of skills.json (--all for all)
   advisories <x>    list the ClawSec advisories for a runtime, or show one by its id
   runs [project]    list past run folders, newest first, to resume a run
+  sarif <run>       print the open findings of a run as SARIF
+  compare <a> <b>   compare the findings of two runs
   --version         print the version of Rhadamanthys`, `uso: ${me} <comando>
   list              lista as skills, a origem, o commit fixado e a licença
   fetch <id>...     baixa no commit fixado e mostra os caminhos (--all para todas)
@@ -385,6 +422,8 @@ export const help = () => m(`usage: ${me} <command>
   tree <id>...      mostra o hash para o campo "tree" do skills.json (--all para todas)
   advisories <x>    lista os avisos da ClawSec para um runtime, ou mostra um pelo id
   runs [projeto]    lista as pastas de execução, da mais recente, para retomar uma
+  sarif <execução>  mostra os achados abertos de uma execução em SARIF
+  compare <a> <b>   compara os achados de duas execuções
   --version         mostra a versão da Rhadamanthys`);
 
 const complain = (error: unknown) => {
@@ -414,6 +453,14 @@ export async function main([command = "help", ...args]: string[]) {
       if (args.length > 1) throw usage("runs [project]");
       listRuns(args[0]);
       return;
+    }
+    if (command === "sarif") {
+      if (args.length !== 1) throw usage("sarif <run folder>");
+      return printSarif(args[0]);
+    }
+    if (command === "compare") {
+      if (args.length !== 2) throw usage("compare <run folder> <run folder>");
+      return printComparison(args[0], args[1]);
     }
     const timeout = setting("TIMEOUT");
     if (timeout) {

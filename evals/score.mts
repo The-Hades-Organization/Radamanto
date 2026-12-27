@@ -2,6 +2,7 @@
 //   node evals/score.mts <project> <findings.json> [--json]
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { states } from "../scripts/findings.mts";
 
 export type Place = { file: string; from?: string; to?: string };
 export type Entry = { id: string; what: string; cwe: string[]; where: Place[]; with?: Place[] };
@@ -35,7 +36,6 @@ export type Score = {
   toJudge: { id: string; state: string; title: string; near: string[] }[];
 };
 
-const states = ["candidate", "confirmed", "fixed", "awaiting decision", "accepted", "latent", "dismissed", "unverified"];
 const proved = ["confirmed", "fixed", "awaiting decision", "accepted"];
 
 export function score(root: string, key: Key, list: Finding[]): Score {

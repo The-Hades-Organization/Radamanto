@@ -22,12 +22,14 @@ Two rules hold it together. A finding counts only with proof, and a fix counts o
 > - **Small test projects**, in Rust, Perl and JavaScript: the full cycle, fixes included.
 > - **CodeQL:** one run of its skill on a small planted project, where it reported one of four data-flow flaws.
 >
-> Not tested: Strix, agents of vendors other than Anthropic, and the scripts on macOS.
+> Not tested: Strix, agents of vendors other than Anthropic, the scripts on macOS, and the recipe for a virtual machine.
+>
+> Measured: in 24 runs on three small projects with planted flaws, 1.2.0 lost nothing that 1.0.0 found reliably, and found more in two of them. Those two are the projects that inspired its text; in the new one both found everything. It was one model, and only finding was measured, not proving. [The numbers and their limits](evals/README.md#results).
 
 ## Install
 
 ```sh
-git clone --branch v1.1.0 https://github.com/The-Hades-Organization/Rhadamanthys.git
+git clone --branch v1.2.0 https://github.com/The-Hades-Organization/Rhadamanthys.git
 mkdir -p ~/.claude/skills
 ln -sn "$PWD/Rhadamanthys" ~/.claude/skills/rhadamanthys
 ```
@@ -58,13 +60,13 @@ Skills already downloaded stay in `~/.cache/rhadamanthys`. When a version pins a
 
 ### If you installed Radamanto
 
-Radamanto is the former name, up to 1.0.0. `git fetch --tags` and `git checkout v1.1.0` are enough to update: the old command, variables, folders and `/radamanto` still work. To use the new name everywhere, run this in the folder that has your clone, in bash or fish 3 and newer. If your clone or your link has another name, change it in the commands:
+Radamanto is the former name, up to 1.0.0. `git fetch --tags` and `git checkout v1.2.0` are enough to update: the old command, variables, folders and `/radamanto` still work. To use the new name everywhere, run this in the folder that has your clone, in bash or fish 3 and newer. If your clone or your link has another name, change it in the commands:
 
 ```sh
 cd Radamanto &&
 git remote set-url origin https://github.com/The-Hades-Organization/Rhadamanthys.git &&
 git fetch --tags &&
-git checkout v1.1.0 &&
+git checkout v1.2.0 &&
 cd .. &&
 mv Radamanto Rhadamanthys &&
 rm ~/.claude/skills/radamanto &&
@@ -92,21 +94,21 @@ You can also ask in your own words, in English or Portuguese. The report comes i
 | Phase | What comes out of it |
 |---|---|
 | 1. Recon | Stacks, entry points, trust boundaries, and the test results before any change |
-| 2. Hunt | Candidates from reading the code, static analysis and dependencies |
+| 2. Hunt | Candidates from reading the code, static analysis, dependencies, secrets in the git history and, for parsers, fuzzing |
 | 3. Review | False positives dismissed, each with its reason |
-| 4. Exploit | A script that proves each finding against a local copy |
+| 4. Exploit | A script that proves each finding against a local copy, and the attacks that join small flaws |
 | 5. Fix | The root cause fixed, with a regression test that fails on the old code |
 | 6. Attack again | The original attack repeated, and attempts to get around the fix |
 | 7. New gaps | The same flaw searched for elsewhere, and the fix itself reviewed |
 | 8. Report | Cause, exploitation, fix and new attack for each finding, plus what was not covered |
 
-The report and the proofs go to `~/.local/state/rhadamanthys/`, outside the repository under analysis. To resume a run that was interrupted, ask the agent to continue it; `scripts/rhadamanthys runs <project>` shows the folders, newest first.
+The report and the proofs go to `~/.local/state/rhadamanthys/`, outside the repository under analysis. To resume a run that was interrupted, ask the agent to continue it; `scripts/rhadamanthys runs <project>` shows the folders, newest first. `scripts/rhadamanthys compare <run> <run>` lists what changed between two of them, and `scripts/rhadamanthys sarif <run>` prints the open findings as SARIF.
 
-The agent asks before attacking anything that is not a local copy, sending code off the machine, running something paid, or installing tools on the system. It commits only when you ask.
+The agent asks before attacking anything that is not a local copy, sending code off the machine, running something paid, or installing tools on the system. It commits only when you ask. Reports to maintainers, advisories and CVE requests come out as drafts, and you send them.
 
 ## Any stack
 
-[references/stacks.md](references/stacks.md) maps common stacks to their audit, static analysis and fuzzing tools. For a stack outside the table, it gives a method that starts from the language's sensitive points. The Perl test project was one of those.
+[references/stacks.md](references/stacks.md) maps common stacks to their audit, static analysis and fuzzing tools. For a stack outside the table, it gives a method that starts from the language's sensitive points. The Perl test project was one of those. The same page says which subjects to go deeper into, from what the project has: a language model, sessions, a mobile app, cloud configuration.
 
 ## Indexed skills
 

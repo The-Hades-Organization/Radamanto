@@ -671,3 +671,86 @@ for (const [file, limit] of [["feed.json", 32 * 1024 * 1024], ["feed.json.sig", 
     assert.deepEqual([status, stderr], [1, `rhadamanthys: ${file}: larger than ${limit} bytes\n`]);
   });
 }
+
+const finding = (id: string, more: object = {}) => ({ id, state: "confirmed", severity: "high", title: `Title ${id}`, cwe: ["CWE-22"], locations: [{ file: "src/a.ts", line: 3 }], ...more });
+const saveRun = (l: Lab, name: string, ...findings: object[]) => {
+  write(join(l.dir, name, "findings.json"), JSON.stringify({ version: 1, findings }));
+  return join(l.dir, name);
+};
+
+test("sarif has the open findings, with neither the index nor the network", () => {
+  const l = setUp();
+  rmSync(join(l.dir, "program", "skills.json"));
+  const at = saveRun(l, "one",
+    finding("R-01", { locations: [{ file: "src/a b.ts", line: 3, endLine: 5 }, { file: "src/c.ts" }] }),
+    finding("R-02", { state: "fixed" }), finding("R-03", { state: "fixed (Not yet attacked again)", severity: "low" }),
+    finding("R-04", { state: "accepted" }), finding("R-05", { state: "latent", severity: undefined }),
+    finding("R-06", { state: "awaiting decision", severity: undefined, cwe: undefined, title: "a\u202eb" }),
+    finding("R-07", { locations: [] }), finding("R-08", { state: "fixed (in 1.2.0, attacked again)" }));
+  const { status, stdout, stderr } = run(l, ["sarif", at]);
+  assert.deepEqual([status, stderr], [0, "rhadamanthys: without a location, GitHub does not show them: R-07\nrhadamanthys: without a severity, they go out as medium: R-06\nrhadamanthys: left out as fixed, whatever the note says: R-08\n"]);
+  assert.doesNotMatch(stdout, /\u202e/);
+  const { version: format, runs: [{ tool, results }] } = JSON.parse(stdout);
+  assert.deepEqual([format, tool.driver.version], ["2.1.0", version]);
+  assert.deepEqual(results.map((r: any) => [r.ruleId, r.level]), [["CWE-22/high", "error"], ["CWE-22/low", "note"], ["finding/medium", "warning"], ["CWE-22/high", "error"]]);
+  assert.deepEqual(tool.driver.rules.map((r: any) => [r.id, r.properties["security-severity"]]), [["CWE-22/high", "8.0"], ["CWE-22/low", "2.5"], ["finding/medium", "5.5"]]);
+  assert.deepEqual(results[0].locations, [{ physicalLocation: { artifactLocation: { uri: "src/a%20b.ts" }, region: { startLine: 3, endLine: 5 } } }]);
+  assert.equal(new Set(results.map((r: any) => r.partialFingerprints.primaryLocationLineHash)).size, 4);
+  // The file works as the argument too, another line keeps the fingerprint, and another title does not.
+  const again = JSON.parse(run(l, ["sarif", join(saveRun(l, "two", finding("R-09", { title: "Title R-01", locations: [{ file: "src/a b.ts", line: 90 }] }), finding("R-10", { locations: [{ file: "src/a b.ts", line: 3 }] })), "findings.json")]).stdout);
+  assert.deepEqual(again.runs[0].results.map((r: any) => r.partialFingerprints.primaryLocationLineHash === results[0].partialFingerprints.primaryLocationLineHash), [true, false]);
+});
+
+test("compare pairs the findings of two runs", () => {
+  const l = setUp();
+  const one = saveRun(l, "one", finding("R-01"), finding("R-02", { state: "accepted", cwe: ["CWE-79"] }), finding("R-03", { cwe: ["CWE-89"] }), finding("R-04", { cwe: undefined }));
+  const two = saveRun(l, "two", finding("R-01", { cwe: ["CWE-78"], title: "a\nb" }), finding("R-02", { state: "fixed" }), finding("R-03", { state: "accepted", cwe: ["CWE-1"], previous: "R-02" }));
+  assert.deepEqual(run(l, ["compare", one, two]), { status: 0, stderr: "rhadamanthys: paired by title or line; check each one and fill in previous: R-02 = R-01\n", stdout: [
+    "new\t-\tR-01\t-\tconfirmed\ta\\u{a}b",
+    "changed\tR-01\tR-02\tconfirmed\tfixed\tTitle R-02",
+    "same\tR-02\tR-03\taccepted\taccepted\tTitle R-03",
+    "gone\tR-03\t-\tconfirmed\t-\tTitle R-03",
+    "gone\tR-04\t-\tconfirmed\t-\tTitle R-04",
+  ].join("\n") + "\n" });
+  assert.match(run(l, ["compare", one, one]).stdout, /^(same\t.*\n){4}$/);
+  // The same class and file are not enough, and the order of the list decides nothing.
+  const at = (line: number) => ({ locations: [{ file: "src/a.ts", line, endLine: line + 5 }] });
+  const rows = (before: object[], after: object[]) => run(l, ["compare", saveRun(l, "before", ...before), saveRun(l, "after", ...after)]);
+  const kinds = (text: string) => text.trimEnd().split("\n").map((row) => row.split("\t").slice(0, 3).join(" "));
+  assert.deepEqual(kinds(rows([finding("R-01", at(10))], [finding("R-01", { ...at(400), title: "Brand new" })]).stdout), ["new - R-01", "gone R-01 -"]);
+  assert.deepEqual(kinds(rows([finding("R-01", at(10)), finding("R-02", { ...at(90), state: "accepted" })],
+    [finding("R-03", { ...at(92), state: "accepted", title: "x" }), finding("R-04", { ...at(12), title: "y" })]).stdout), ["same R-02 R-03", "same R-01 R-04"]);
+  // Ranges that overlap more than one finding are not paired by the order of the list.
+  const wide = { locations: [{ file: "src/a.ts", line: 10, endLine: 100 }] };
+  assert.deepEqual(kinds(rows([finding("R-01", { ...wide, state: "accepted" }), finding("R-02", at(50))], [finding("R-01", { ...at(50), title: "x" }), finding("R-02", { ...wide, state: "accepted", title: "y" })]).stdout),
+    ["new - R-01", "new - R-02", "gone R-01 -", "gone R-02 -"]);
+  const swapped = [finding("R-01", { previous: "R-02" }), finding("R-02", { previous: "R-09", state: "accepted" })];
+  const itself = rows(swapped, swapped);
+  assert.deepEqual([itself.stderr, kinds(itself.stdout)], ["", ["same R-01 R-01", "same R-02 R-02"]]);
+  assert.match(rows([finding("R-01")], [finding("R-01", { previous: "R-01" }), finding("R-02", { previous: "R-01" })]).stderr, /R-02: another finding already has previous R-01/);
+  assert.equal(rows([finding("R-01")], [finding("R-01", { previous: "R-09" })]).stderr, "rhadamanthys: R-01: the other run has no R-09\n");
+  assert.match(run(l, ["compare", one]).stderr, /usage: rhadamanthys compare/);
+});
+
+test("a findings.json out of the format is refused, with the place of the error", () => {
+  const l = setUp();
+  const cases: [RegExp, ...object[]][] = [
+    [/R-01: state$/, finding("R-01", { state: "open" })],
+    [/findings\[0\]: id$/, finding("1")],
+    [/R-01: id$/, finding("R-01"), finding("R-01")],
+    [/R-01: severity$/, finding("R-01", { severity: "toString" })],
+    [/R-01: locations: file$/, finding("R-01", { locations: [{ file: "../x" }] })],
+    [/R-01: locations: file$/, finding("R-01", { locations: [{ file: "/etc/passwd" }] })],
+    [/R-01: locations: line$/, finding("R-01", { locations: [{ file: "x", line: 0 }] })],
+    [/R-01: locations: line$/, finding("R-01", { locations: [{ file: "x", endLine: 4 }] })],
+    [/R-01: chain: R-07$/, finding("R-01", { chain: ["R-07"] })],
+  ];
+  for (const [error, ...findings] of cases) {
+    const { status, stdout, stderr } = run(l, ["sarif", saveRun(l, "bad", ...findings)]);
+    assert.deepEqual([status, stdout], [1, ""]);
+    assert.match(stderr.trimEnd(), error);
+  }
+  write(join(l.dir, "bad", "findings.json"), "{");
+  assert.match(run(l, ["sarif", join(l.dir, "bad")]).stderr, /findings\.json: JSON: /);
+  assert.equal(run(l, ["sarif", join(l.dir, "nowhere")]).status, 1);
+});
