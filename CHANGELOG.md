@@ -4,6 +4,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-27
+
+The agent now writes its own list of candidates before it opens a guide or runs a tool, and has guides for secrets, fuzzing, chains, mobile apps, real environments and disclosure. Every command, format and name of 1.1.0 still works, `radamanto` included.
+
+We compared 1.0.0 with this method in 24 runs on three small projects, and saw no loss: 82 flaws found of 96 chances, against 70, and no decoy accused by either. It found more in two of the three projects, and those two are the ones that inspired the new text. In the new project both found everything, so it shows no difference. With the answer key as it was before the runs, the difference is 7 and not 12. It was a single model, and only finding was measured, not proving. A run also costs more: 91 thousand tokens on average, against 69 thousand. [The numbers and their limits](evals/README.md#results).
+
 ### Added
 
 - [evals/](evals/README.md): four small projects with planted flaws and decoys, their answer keys and a scorer, to measure what an agent finds with a version of the skill. CI checks the projects and the scorer, without calling a model.
@@ -19,7 +25,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- **If you already installed it:** check out the tag; there is nothing else to do. A run folder from an older version can be resumed. A program that reads the states has to accept `accepted`.
+- **If you already installed it:** check out the tag; there is nothing else to do. A run folder from an older version can be resumed. A program that reads the states has to accept `accepted`. To go back, check out `v1.1.0`: it keeps your runs, and does not know `accepted`, `sarif` or `compare`.
 - The hunt starts with the agent's own list, saved before the first guide or tool, with a line for each entry point. A candidate no longer leaves the list without a reason.
 - In a small repository, the agent also reads the guides that match it.
 - The stack table no longer sends Swift and CocoaPods to `osv-scanner`, which does not read their lockfiles: it is `trivy`.

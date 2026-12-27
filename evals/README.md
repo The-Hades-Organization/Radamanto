@@ -75,7 +75,7 @@ What this does not show:
 - **Both versions found every planted flaw in every run.** The whole difference is in flaws nobody planted.
 - **The new project shows no difference**, because both versions solved it completely. The gain is in the two projects whose earlier misses led to the new text, which was written by somebody who knew them.
 - Four of the flaws entered the key because these runs found them: `blocking-scrypt`, which both versions found in all four runs, and `export-in-memory`, `embedded-bare-repository` and `pathspec-magic`, which only 1.2.0 found. An agent that did not know the version of each run decided on them. **With the key as it was before the runs, the count is 66 against 73**, one short of what we asked for to speak of an improvement.
-- `score.mts` alone gives 68 and 84. By hand, two findings of 1.0.0 count for `reset-token-through-health`, whose cause they describe at another place; and two of 1.2.0 do not count for `export-in-memory`, because they are about disk quotas and only mention the exports.
+- `score.mts` alone gives 68 and 84. By hand, two findings of 1.0.0 count for `reset-token-through-health`, whose cause they describe without citing the second half of the chain; and two of 1.2.0 do not count for `export-in-memory`, because they are about disk quotas and only mention the exports.
 - Neither version found `tar-escapes`.
 - 1.2.0 costs more: 91 thousand tokens and 3.1 minutes for each run on average, against 69 thousand and 1.6.
 - One model, four small projects, and `field-agent` was not run again.

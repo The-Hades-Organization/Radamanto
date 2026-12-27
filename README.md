@@ -22,12 +22,14 @@ Two rules hold it together. A finding counts only with proof, and a fix counts o
 > - **Small test projects**, in Rust, Perl and JavaScript: the full cycle, fixes included.
 > - **CodeQL:** one run of its skill on a small planted project, where it reported one of four data-flow flaws.
 >
-> Not tested: Strix, agents of vendors other than Anthropic, and the scripts on macOS.
+> Not tested: Strix, agents of vendors other than Anthropic, the scripts on macOS, and the recipe for a virtual machine.
+>
+> Measured: in 24 runs on three small projects with planted flaws, 1.2.0 lost nothing that 1.0.0 found reliably, and found more in two of them. Those two are the projects that inspired its text; in the new one both found everything. It was one model, and only finding was measured, not proving. [The numbers and their limits](evals/README.md#results).
 
 ## Install
 
 ```sh
-git clone --branch v1.1.0 https://github.com/The-Hades-Organization/Rhadamanthys.git
+git clone --branch v1.2.0 https://github.com/The-Hades-Organization/Rhadamanthys.git
 mkdir -p ~/.claude/skills
 ln -sn "$PWD/Rhadamanthys" ~/.claude/skills/rhadamanthys
 ```
@@ -58,13 +60,13 @@ Skills already downloaded stay in `~/.cache/rhadamanthys`. When a version pins a
 
 ### If you installed Radamanto
 
-Radamanto is the former name, up to 1.0.0. `git fetch --tags` and `git checkout v1.1.0` are enough to update: the old command, variables, folders and `/radamanto` still work. To use the new name everywhere, run this in the folder that has your clone, in bash or fish 3 and newer. If your clone or your link has another name, change it in the commands:
+Radamanto is the former name, up to 1.0.0. `git fetch --tags` and `git checkout v1.2.0` are enough to update: the old command, variables, folders and `/radamanto` still work. To use the new name everywhere, run this in the folder that has your clone, in bash or fish 3 and newer. If your clone or your link has another name, change it in the commands:
 
 ```sh
 cd Radamanto &&
 git remote set-url origin https://github.com/The-Hades-Organization/Rhadamanthys.git &&
 git fetch --tags &&
-git checkout v1.1.0 &&
+git checkout v1.2.0 &&
 cd .. &&
 mv Radamanto Rhadamanthys &&
 rm ~/.claude/skills/radamanto &&

@@ -22,12 +22,14 @@ Duas regras sustentam tudo. Um achado só vale com prova, e uma correção só v
 > - **Projetos pequenos de teste**, em Rust, Perl e JavaScript: o ciclo completo, com as correções.
 > - **CodeQL:** uma execução da skill dele num projeto pequeno com falhas plantadas, em que ele apontou uma de quatro falhas de fluxo de dados.
 >
-> Não foram testados: o Strix, agentes de outros fornecedores além da Anthropic, e os scripts no macOS.
+> Não foram testados: o Strix, agentes de outros fornecedores além da Anthropic, os scripts no macOS, e a receita de máquina virtual.
+>
+> Medido: em 24 execuções, sobre três projetos pequenos com falhas plantadas, a 1.2.0 não perdeu nada do que a 1.0.0 achava com regularidade, e achou mais em dois deles. Esses dois são os que inspiraram o texto dela; no projeto novo, as duas acharam tudo. Foi um modelo só, e a medição cobriu achar, e não provar. [Os números e seus limites, em inglês](evals/README.md#results).
 
 ## Instalar
 
 ```sh
-git clone --branch v1.1.0 https://github.com/The-Hades-Organization/Rhadamanthys.git
+git clone --branch v1.2.0 https://github.com/The-Hades-Organization/Rhadamanthys.git
 mkdir -p ~/.claude/skills
 ln -sn "$PWD/Rhadamanthys" ~/.claude/skills/rhadamanthys
 ```
@@ -58,13 +60,13 @@ As skills já baixadas ficam em `~/.cache/rhadamanthys`. Quando uma versão fixa
 
 ### Se você instalou a Radamanto
 
-Radamanto é o nome anterior, até a 1.0.0. Para atualizar, bastam `git fetch --tags` e `git checkout v1.1.0`: o comando, as variáveis, as pastas e o `/radamanto` antigos continuam funcionando. Para usar o nome novo em tudo, rode isto na pasta onde está o seu clone, em bash ou no fish 3 ou mais novo. Se o seu clone ou o seu link tiver outro nome, troque nos comandos:
+Radamanto é o nome anterior, até a 1.0.0. Para atualizar, bastam `git fetch --tags` e `git checkout v1.2.0`: o comando, as variáveis, as pastas e o `/radamanto` antigos continuam funcionando. Para usar o nome novo em tudo, rode isto na pasta onde está o seu clone, em bash ou no fish 3 ou mais novo. Se o seu clone ou o seu link tiver outro nome, troque nos comandos:
 
 ```sh
 cd Radamanto &&
 git remote set-url origin https://github.com/The-Hades-Organization/Rhadamanthys.git &&
 git fetch --tags &&
-git checkout v1.1.0 &&
+git checkout v1.2.0 &&
 cd .. &&
 mv Radamanto Rhadamanthys &&
 rm ~/.claude/skills/radamanto &&
