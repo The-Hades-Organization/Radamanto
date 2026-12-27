@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Both READMEs link to the website at its new address, rhadamanthys-hades.vercel.app.
+
 ## [1.1.0] - 2026-12-27
 
 Radamanto is now called Rhadamanthys, in every language. Everything that had the old name still works.
