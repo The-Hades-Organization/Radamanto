@@ -58,20 +58,20 @@ As skills já baixadas ficam em `~/.cache/rhadamanthys`. Quando uma versão fixa
 
 ### Se você instalou a Radamanto
 
-Radamanto é o nome anterior, até a 1.0.0. Para atualizar, bastam `git fetch --tags` e `git checkout v1.1.0`: o comando, as variáveis, as pastas e o `/radamanto` antigos continuam funcionando. Para usar o nome novo em tudo, rode isto na pasta onde está o seu clone, em bash ou fish:
+Radamanto é o nome anterior, até a 1.0.0. Para atualizar, bastam `git fetch --tags` e `git checkout v1.1.0`: o comando, as variáveis, as pastas e o `/radamanto` antigos continuam funcionando. Para usar o nome novo em tudo, rode isto na pasta onde está o seu clone, em bash ou no fish 3 ou mais novo. Se o seu clone ou o seu link tiver outro nome, troque nos comandos:
 
 ```sh
-cd Radamanto
-git remote set-url origin https://github.com/The-Hades-Organization/Rhadamanthys.git
-git fetch --tags
-git checkout v1.1.0
-cd ..
-mv Radamanto Rhadamanthys
-rm ~/.claude/skills/radamanto
+cd Radamanto &&
+git remote set-url origin https://github.com/The-Hades-Organization/Rhadamanthys.git &&
+git fetch --tags &&
+git checkout v1.1.0 &&
+cd .. &&
+mv Radamanto Rhadamanthys &&
+rm ~/.claude/skills/radamanto &&
 ln -sn "$PWD/Rhadamanthys" ~/.claude/skills/rhadamanthys
 ```
 
-O `rm` apaga só o link, e o comando passa a ser `/rhadamanthys` na próxima sessão. As skills baixadas e as execuções passadas ficam nas pastas chamadas `radamanto`, que continuam em uso. Para voltar, rode `git checkout v1.0.0` no clone: ela só conhece as pastas chamadas `radamanto`, e o comando mantém o nome do link.
+O `rm` apaga só o link, e o comando passa a ser `/rhadamanthys` na próxima sessão. As skills baixadas e as execuções passadas ficam nas pastas chamadas `radamanto`, que continuam em uso. Para voltar, rode `git checkout v1.0.0` no clone: ela só conhece as pastas chamadas `radamanto`, e o script dela é o `scripts/radamanto`. O link fica como está.
 
 ## Usar
 

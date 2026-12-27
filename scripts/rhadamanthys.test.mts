@@ -545,6 +545,12 @@ test("runs: only the former folder, only the new, and both", () => {
   assert.match(run(l, ["runs", "none"], env).stderr, /\/rhadamanthys or .*\/radamanto\n$/);
   rmSync(old, { recursive: true });
   assert.equal(run(l, ["runs", "shop"], env).stdout, `${join(current, "shop", "2026-01-03-1000")}\n${join(current, "shop", "2026-01-02-1000")}\n`);
+  // A run and a link to it in the same folder are both listed, and so is a name that is not UTF-8.
+  mkdirSync(Buffer.concat([Buffer.from(join(current, "odd", "2026-01-05-1000-")), Buffer.from([0xff])]), { recursive: true });
+  mkdirSync(join(current, "odd", "2026-01-04-1000"));
+  symlinkSync(join(current, "odd", "2026-01-04-1000"), join(current, "odd", "2026-01-04-1000-again"));
+  assert.deepEqual(run(l, ["runs", "odd"], env).stdout.split("\n").map((path) => path.slice(path.lastIndexOf("/") + 1)),
+    ["2026-01-05-1000-\ufffd", "2026-01-04-1000-again", "2026-01-04-1000", ""]);
   // One folder as a link to the other does not list a run twice.
   symlinkSync(current, old);
   assert.equal(run(l, ["runs", "shop"], env).stdout, `${join(current, "shop", "2026-01-03-1000")}\n${join(current, "shop", "2026-01-02-1000")}\n`);

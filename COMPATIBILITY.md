@@ -27,7 +27,7 @@ Up to 1.0.0 the project was called Radamanto. The old names work through the who
 
 With only the old folder, it stays in use. The program never moves nor deletes one of these folders.
 
-In Claude Code, the command is the name of the link in `~/.claude/skills`. A link called `radamanto` still gives `/radamanto` after the update.
+In Claude Code, a link called `radamanto` in `~/.claude/skills` still gives `/radamanto` after the update (tried in 2.1.358). Some menus may show the new name, which is the one in `SKILL.md`.
 
 ## The command
 
@@ -87,7 +87,7 @@ In Claude Code, the command is the name of the link in `~/.claude/skills`. A lin
 As tabelas acima valem para os dois idiomas. Dentro de uma versão principal, os nomes e formatos delas só ganham acréscimos: uma mudança que os quebraria mantém a forma antiga funcionando ou espera a próxima versão principal. Eles são os mesmos desde a 0.3.0. O [changelog](CHANGELOG.md) diz o que fazer em cada caso.
 
 - **Pedidos ao agente:** os nomes em inglês e em português.
-- **Nome anterior:** até a 1.0.0 o projeto se chamava Radamanto. Em toda a linha 1.x continuam valendo o `scripts/radamanto`, as variáveis `RADAMANTO_CACHE` e `RADAMANTO_TIMEOUT` e as pastas `radamanto` do cache e das execuções. Com os dois nomes presentes, o novo tem prioridade e o que está na pasta antiga continua sendo encontrado. Só com a pasta antiga, ela segue em uso. O programa nunca move nem apaga essas pastas. No Claude Code, o comando é o nome do link em `~/.claude/skills`: um link chamado `radamanto` continua dando `/radamanto`.
+- **Nome anterior:** até a 1.0.0 o projeto se chamava Radamanto. Em toda a linha 1.x continuam valendo o `scripts/radamanto`, as variáveis `RADAMANTO_CACHE` e `RADAMANTO_TIMEOUT` e as pastas `radamanto` do cache e das execuções. Com os dois nomes presentes, o novo tem prioridade e o que está na pasta antiga continua sendo encontrado. Só com a pasta antiga, ela segue em uso. O programa nunca move nem apaga essas pastas. As mensagens e o `--version` trazem o nome pelo qual o programa foi chamado. No Claude Code, um link chamado `radamanto` em `~/.claude/skills` continua dando `/radamanto` depois da atualização (testado na 2.1.358). Alguns menus podem mostrar o nome novo, que é o do `SKILL.md`.
 - **Comando:** os subcomandos, o formato da saída padrão, as variáveis de ambiente e o código de saída: 0 no sucesso, 1 em qualquer erro, 64 para comando desconhecido e 128 mais o número do sinal quando um sinal o encerra. Avisos e erros vão para a saída de erro.
 - **Pasta da execução:** o caminho, os nomes dos arquivos, os ids, os estados e o código de saída das provas: 0 quando o ataque funciona, 1 quando é barrado, 2 quando o controle falha.
 - **`skills.json`:** os campos.

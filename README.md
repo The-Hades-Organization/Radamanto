@@ -58,20 +58,20 @@ Skills already downloaded stay in `~/.cache/rhadamanthys`. When a version pins a
 
 ### If you installed Radamanto
 
-Radamanto is the former name, up to 1.0.0. `git fetch --tags` and `git checkout v1.1.0` are enough to update: the old command, variables, folders and `/radamanto` still work. To use the new name everywhere, run this in the folder that has your clone, in bash or fish:
+Radamanto is the former name, up to 1.0.0. `git fetch --tags` and `git checkout v1.1.0` are enough to update: the old command, variables, folders and `/radamanto` still work. To use the new name everywhere, run this in the folder that has your clone, in bash or fish 3 and newer. If your clone or your link has another name, change it in the commands:
 
 ```sh
-cd Radamanto
-git remote set-url origin https://github.com/The-Hades-Organization/Rhadamanthys.git
-git fetch --tags
-git checkout v1.1.0
-cd ..
-mv Radamanto Rhadamanthys
-rm ~/.claude/skills/radamanto
+cd Radamanto &&
+git remote set-url origin https://github.com/The-Hades-Organization/Rhadamanthys.git &&
+git fetch --tags &&
+git checkout v1.1.0 &&
+cd .. &&
+mv Radamanto Rhadamanthys &&
+rm ~/.claude/skills/radamanto &&
 ln -sn "$PWD/Rhadamanthys" ~/.claude/skills/rhadamanthys
 ```
 
-The `rm` removes only the link, and the command becomes `/rhadamanthys` in the next session. The downloaded skills and the past runs stay in the folders called `radamanto`, which are still used. To go back, run `git checkout v1.0.0` in the clone: it knows only the folders called `radamanto`, and the command keeps the name of the link.
+The `rm` removes only the link, and the command becomes `/rhadamanthys` in the next session. The downloaded skills and the past runs stay in the folders called `radamanto`, which are still used. To go back, run `git checkout v1.0.0` in the clone: it knows only the folders called `radamanto`, and its script is `scripts/radamanto`. The link stays as it is.
 
 ## Use
 

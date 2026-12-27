@@ -88,7 +88,7 @@ Commit, push, issue and PR only when the user asks. A finding without a fix does
 
 ## The cycle
 
-Keep everything in `${XDG_STATE_HOME:-~/.local/state}/rhadamanthys/<project>/<YYYY-MM-DD-HHMM>/`, outside the repository. Up to 1.0.0, that `rhadamanthys` folder was `radamanto`: if only `radamanto` exists there, go on in it, and never move or delete either one. `<project>` is the name of the repository's root folder, and a label may follow the time (`2026-12-27-0118-v2`). To resume an interrupted run instead of starting a new one, `<this skill's folder>/scripts/rhadamanthys runs [<project>]` lists past run folders, newest first. Keep a `findings.md` there with the id (`R-01`, `R-02`…), state and evidence of each candidate, the dismissed ones included. States:
+Keep everything in `${XDG_STATE_HOME:-~/.local/state}/rhadamanthys/<project>/<YYYY-MM-DD-HHMM>/`, outside the repository. Up to 1.0.0, that `rhadamanthys` folder was `radamanto`. If only `radamanto` exists there, new runs go in it too; if both exist, new runs go in `rhadamanthys`. A run is resumed where it is, and neither folder is ever moved or deleted. Look for past runs with the `runs` command below, which reads both. `<project>` is the name of the repository's root folder, and a label may follow the time (`2026-12-27-0118-v2`). To resume an interrupted run instead of starting a new one, `<this skill's folder>/scripts/rhadamanthys runs [<project>]` lists past run folders, newest first. Keep a `findings.md` there with the id (`R-01`, `R-02`…), state and evidence of each candidate, the dismissed ones included. States:
 
 - `candidate`: not decided yet; none is left at the end.
 - `confirmed`: a proof passed.
@@ -108,7 +108,7 @@ Read [references/stacks.md](references/stacks.md) and identify every stack from 
 
 **Done when:** each stack has a chosen tool or a recorded gap, each entry point is listed, and the test result before any change is recorded.
 
-In an audit, with or without fixes, or in a run on a new version, check if the project was audited before, and read the coverage of the last report of one of those routes. What it says was not checked opens the reading of phase 2, before any new code. A review of a change stays within the change. If an item was already open in the run before that one, it comes first of all, and leaving it again takes a new attempt, recorded with what stopped it.
+In an audit, with or without fixes, or in a run on a new version, check with `runs <project>` if the project was audited before, and read the coverage of the last report of one of those routes. What it says was not checked opens the reading of phase 2, before any new code. A review of a change stays within the change. If an item was already open in the run before that one, it comes first of all, and leaving it again takes a new attempt, recorded with what stopped it.
 
 ### 2. Hunt
 
