@@ -42,7 +42,7 @@ The reader owns the project and did not follow the run. Write in the user's lang
 
 ## Latent
 
-<For each one: the weakness, the location, the paths tried, what would make it reachable, and the recommended fix. It has no severity.>
+<For each one: the weakness, the location, the paths tried, what would make it reachable, and the recommended fix or the change that already covers it. It has no severity.>
 
 ## Unverified
 

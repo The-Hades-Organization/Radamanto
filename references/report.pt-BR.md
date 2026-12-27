@@ -42,7 +42,7 @@ O leitor é o dono do projeto e não acompanhou a execução. Versão em portugu
 
 ## Latentes
 
-<Para cada um: a fraqueza, o local, os caminhos tentados, o que a tornaria alcançável e a correção recomendada. Não tem severidade.>
+<Para cada um: a fraqueza, o local, os caminhos tentados, o que a tornaria alcançável e a correção recomendada, ou a mudança que já a cobre. Não tem severidade.>
 
 ## Não verificados
 

@@ -21,7 +21,7 @@ Talk to the user and write the report in the user's language. Arguments also wor
 | Review a PR, branch or diff | 1, 2 (the change only), 3, 4, 8; fix if asked |
 | Known finding: confirm | 1, 3, 4, 8 |
 | Known finding: fix | 1, 3 to 8 |
-| A new version of a project audited before | 6 against the new version, 7 on what changed, 8 |
+| A new version of a project audited before | 1 (the targets and what changed), 6 against the new version, 7 on what changed, 8 |
 | Dependencies, CI, threats, or vetting a skill | the matching index row, then 8 |
 
 ## Using an indexed skill
@@ -59,7 +59,7 @@ If you will not read every source file in full, read [references/large-repos.md]
 | `sharp-edges` | 2, 5 | the project is a library, exposes an API or a security setting, or uses cryptography | judges design, not implementation bugs; guides for 11 languages, Rust included |
 | `insecure-defaults` | 2 | the project reads configuration or environment variables, or ships seeded accounts | a workflow you cannot run from the cache: sweep with its `references/*.json` patterns, then judge each hit by the matching `.md` |
 | `semgrep` | 2, 7 | fast static analysis, no build | needs `semgrep` and `uv`; rules vary by language |
-| `codeql` | 2, 7 | data flow across functions | needs `codeql`, `jq` and `uv`; compiled languages may need a build, except Rust, which takes only `--build-mode=none`; its license covers open source code only, unless the user has GitHub Advanced Security |
+| `codeql` | 2, 7 | data flow across functions | needs `codeql`, `jq` and `uv`; compiled languages may need a build, except Rust, which takes only `--build-mode=none` and may still run `build.rs`, so use a container for a repository that is not the user's; its license covers open source code only, unless the user has GitHub Advanced Security |
 | `supply-chain-risk-auditor` | 2 | npm, PyPI or Go dependencies | needs `uv`; covers no other ecosystem (see `references/stacks.md`) |
 | `ci-cd-security` | 2 | there is a `.github/workflows/` | GitHub Actions only |
 | `security-threat-model` | 1 | the request is a threat model, or the system has several trust boundaries | stops to ask the user |
@@ -92,13 +92,13 @@ Keep everything in `${XDG_STATE_HOME:-~/.local/state}/radamanto/<project>/<YYYY-
 
 - `candidate`: not decided yet; none is left at the end.
 - `confirmed`: a proof passed.
-- `fixed`: confirmed, and the same proof now fails.
+- `fixed`: confirmed, and the fix is in place. Until phase 6 is done, write `fixed (not attacked again)` in `findings.md`; the report never has that form.
 - `awaiting decision`: confirmed, and the fix depends on the owner.
 - `latent`: the weakness is in the code, and after real attempts you found no path that lets an attacker reach it.
 - `dismissed`: something protects it, or it is not a weakness.
 - `unverified`: could not be decided, with the obstacle.
 
-Keep a `target.md` there too, with what it takes to prepare the target again: the source and the commit, each downloaded file with its address and checksum, the commands that build or generate what the proofs use, and the path of the user's working tree when the fixes are there. Update it as you go: whoever resumes the run may find the copies deleted.
+Keep a `target.md` there too, with what it takes to prepare the target again: the source and the commit, a patch with the changes not committed when the run started, each downloaded file with its address and checksum, the commands that build or generate what the proofs use, and the path of the user's working tree when the fixes are there. Update it as you go: whoever resumes the run may find the copies deleted.
 
 ### 1. Recon
 
@@ -134,19 +134,19 @@ Read [references/exploitation.md](references/exploitation.md). Write a **proof**
 
 Start with the most severe finding. Fix the root cause at the point every path goes through, with the framework's or language's own feature, in the smallest change that solves it. Write a regression test in the project's suite with the same attack and the check inverted: the proof passes when the attack works, the test passes when it is blocked. Watch the test fail on the old code, with a time limit, because a crash can leave the test waiting.
 
-Refusing input that only serves the attack is part of the fix: do it and state it in the report. When the fix removes a legitimate use, changes a data format or breaks clients, ask the user first, with the options and your recommendation. An instruction given in advance, such as "take the default you recommend", is an answer: apply the fix and list the change in behavior in the report. Without an answer, mark it `awaiting decision` and go on with the others.
+Refusing input that only serves the attack is part of the fix: do it and state it in the report. When the fix removes a legitimate use, changes a data format or breaks clients, ask the user first, with the options and your recommendation. An instruction the user gave in advance about fixes, such as "take the default you recommend", is an answer, but never the authorization that "Limits" asks for: apply the fix and list the change in behavior in the report. Without an answer, mark it `awaiting decision` and go on with the others.
 
-Fix a `latent` weakness when it shares the cause of a confirmed one and the same change covers it. Otherwise, recommend the fix in the report.
+Fix a `latent` weakness when it shares the cause of a confirmed one and the same change covers it. It stays `latent`, since no attack can show the difference, and the report names the change. Otherwise, recommend the fix in the report.
 
 **Done when:** each `confirmed` became `fixed`, with a regression test, or `awaiting decision`, with the options written down. Without a build, it stays `confirmed`, with the recommended fix.
 
 ### 6. Attack again
 
-For each `fixed`, repeat the original proof, unchanged, against a fresh copy of the working tree: now it must fail, for the right reason. Then try to get around the fix with the variations in `references/exploitation.md`. Run the whole suite and compare it with the baseline. When you have subagents, the attacker is not the one who wrote the fix; if it was, say so in the report.
+For each `fixed`, repeat the original proof, unchanged, against a fresh copy of the working tree: now it must fail, for the right reason. Then try to get around the fix with the variations in `references/exploitation.md`. Run the whole suite and compare it with the baseline. When you have subagents, the attacker is not the one who wrote the fix. When you have none, say in the report that the same agent did both.
 
-When the fix comes in a new version published by the project, repeat the proof of every finding that is not `dismissed`, and not only of those the release notes mention: a version may fix more, or less, than it says. The same proof must still pass on the old version, in the same environment, or a failure on the new one means nothing.
+When the fix comes in a new version published by the project, repeat the proof of every finding that was ever confirmed, and not only of those the release notes mention: a version may fix more, or less, than it says. The findings and the proofs are in the past run folder; keep their ids. A `latent` or `unverified` finding has no proof that passed, so a failed attempt says nothing about a fix: take it through phase 4 again. A bypass goes to the user and leaves the finding `confirmed`. "Where to run" in `references/exploitation.md` applies to the new version as well. The same proof must still pass on the old version, in the same environment, or a failure on the new one means nothing.
 
-**Done when:** for each `fixed`, the original proof fails, the variations fail, the regression test passes, and no test that used to pass broke. What could not run, such as the suite of a published version you cannot build, is named in the report. A bypass that works sends the finding back to phase 5.
+**Done when:** for each `fixed`, the original proof fails, the variations fail, the regression test passes, and no test that used to pass broke. Only the suite and the regression test of a published version you cannot build may be left out, and the report names them. Without the original proof and the variations, the finding goes back to `confirmed`. A bypass that works sends the finding back to phase 5.
 
 ### 7. Look for new gaps
 
