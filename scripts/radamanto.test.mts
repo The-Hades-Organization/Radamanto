@@ -10,7 +10,7 @@ import { createServer, type RequestListener } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, test, type TestContext } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
-import { advisories, version, visible } from "./radamanto.mts";
+import { advisories, runFolders, version, visible } from "./radamanto.mts";
 
 const lab = mkdtempSync(join(tmpdir(), "radamanto-test-"));
 after(() => rmSync(lab, { recursive: true, force: true, maxRetries: 5 }));
@@ -405,6 +405,32 @@ test("help, usage and exit codes", () => {
   assert.deepEqual(run(l, ["fetch", "a\u001b[2J"]).stderr, "radamanto: unknown skill: a\\u{1b}[2J (see: radamanto list)\n");
   assert.deepEqual(run(l, ["fetch", "nope"]), { status: 1, stdout: "", stderr: "radamanto: unknown skill: nope (see: radamanto list)\n" });
   assert.equal(run(l, ["list"]).stdout, `${"a".padEnd(32)} ${"o/r".padEnd(34)} ${l.commit.slice(0, 12)}  MIT\n`);
+});
+
+test("runFolders keeps only run names and lists them newest first", () => {
+  assert.deepEqual(
+    runFolders(["2026-12-24-1806", "notes.md", "2026-12-27-0020", "2026-01-02-0900", "draft", "2026-12-24-1807"]),
+    ["2026-12-27-0020", "2026-12-24-1807", "2026-12-24-1806", "2026-01-02-0900"],
+  );
+  assert.deepEqual(runFolders([]), []);
+});
+
+test("runs lists projects, then a project's run folders newest first, without the index or the network", () => {
+  const l = setUp();
+  const state = join(l.dir, "state");
+  for (const run of ["2026-12-24-1806", "2026-12-27-0020", "2026-12-24-1807"]) mkdirSync(join(state, "radamanto", "zotz", run), { recursive: true });
+  mkdirSync(join(state, "radamanto", "argos", "2026-12-20-1000"), { recursive: true });
+  const env = { XDG_STATE_HOME: state };
+  // The index is broken and git is gone: runs must still work.
+  write(join(l.dir, "program", "skills.json"), "{");
+  rmSync(join(l.dir, "bin", "git"));
+  assert.deepEqual(run(l, ["runs"], env), { status: 0, stdout: "argos\nzotz\n", stderr: "" });
+  const dir = join(state, "radamanto", "zotz");
+  assert.deepEqual(run(l, ["runs", "zotz"], env).stdout,
+    `${join(dir, "2026-12-27-0020")}\n${join(dir, "2026-12-24-1807")}\n${join(dir, "2026-12-24-1806")}\n`);
+  assert.match(run(l, ["runs", "unseen"], env).stdout, /no runs for unseen/);
+  assert.match(run(l, ["runs", "a/b"], env).stderr, /one folder name, not a path/);
+  assert.deepEqual(run(l, ["runs", "x", "y"], env).stderr, "radamanto: usage: radamanto runs [project]\n");
 });
 
 test("--version prints the version, even with a broken skills.json", () => {

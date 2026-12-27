@@ -8,7 +8,7 @@ import { homedir } from "node:os";
 import { join, resolve, sep } from "node:path";
 
 // The last release; commits of `main` after it keep the number. `check.mts` compares it with CHANGELOG.md and the READMEs.
-export const version = "0.1.0";
+export const version = "0.2.0";
 
 type Source = { commit: string; license: string };
 type Entry = { source: string; root: string; tree: string; skill: string; entry?: string };
@@ -21,6 +21,12 @@ const pt = (env.LC_ALL || env.LC_MESSAGES || env.LANG || "").startsWith("pt");
 const m = (english: string, portuguese: string) => (pt ? portuguese : english);
 const indexFile = join(import.meta.dirname, "..", "skills.json");
 const cache = resolve(env.RADAMANTO_CACHE || join(env.XDG_CACHE_HOME || join(homedir(), ".cache"), "radamanto"));
+// Where the cycle keeps its runs: one folder per project, one per run inside it (see SKILL.md). `runs` lists them.
+const stateRoot = resolve(env.XDG_STATE_HOME || join(homedir(), ".local", "state"), "radamanto");
+
+// A run folder is named <YYYY-MM-DD-HHMM>; newest first, so an interrupted run is at the top.
+const runName = /^\d{4}-\d{2}-\d{2}-\d{4}$/;
+export const runFolders = (names: string[]): string[] => names.filter((name) => runName.test(name)).sort().reverse();
 let seconds = 120; // RADAMANTO_TIMEOUT changes it, in main()
 const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -289,6 +295,30 @@ async function queryAdvisories(query: string) {
   return advisories(feed, signature.toString(), query);
 }
 
+// Lists the projects with runs, or the run folders of one project (newest first), to resume the last run.
+function listRuns(project?: string): string {
+  const read = (dir: string) => {
+    try {
+      return readdirSync(dir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+      throw new Error(`${dir}: ${reason(error)}`);
+    }
+  };
+  if (project === undefined) {
+    const projects = read(stateRoot).sort();
+    return projects.length ? projects.join("\n") : m(`no runs yet under ${stateRoot}`, `nenhuma execução ainda em ${stateRoot}`);
+  }
+  if (project.includes("/") || project.includes(sep) || project === "." || project === "..") {
+    throw new Error(m(`a project is one folder name, not a path: ${project}`, `um projeto é o nome de uma pasta, não um caminho: ${project}`));
+  }
+  const dir = join(stateRoot, project);
+  const runs = runFolders(read(dir));
+  return runs.length
+    ? runs.map((name) => join(dir, name)).join("\n")
+    : m(`no runs for ${project} under ${stateRoot}`, `nenhuma execução de ${project} em ${stateRoot}`);
+}
+
 const help = () => m(`usage: radamanto <command>
   list              list the skills, their source, pinned commit and license
   fetch <id>...     download at the pinned commit and print the paths (--all for all)
@@ -296,6 +326,7 @@ const help = () => m(`usage: radamanto <command>
   diff <id>         show what changed since the pinned commit
   tree <id>...      print the hash for the "tree" field of skills.json (--all for all)
   advisories <x>    list the ClawSec advisories for a runtime, or show one by its id
+  runs [project]    list past run folders, newest first, to resume a run
   --version         print the version of Radamanto`, `uso: radamanto <comando>
   list              lista as skills, a origem, o commit fixado e a licença
   fetch <id>...     baixa no commit fixado e mostra os caminhos (--all para todas)
@@ -303,6 +334,7 @@ const help = () => m(`usage: radamanto <command>
   diff <id>         mostra o que mudou desde o commit fixado
   tree <id>...      mostra o hash para o campo "tree" do skills.json (--all para todas)
   advisories <x>    lista os avisos da ClawSec para um runtime, ou mostra um pelo id
+  runs [projeto]    lista as pastas de execução, da mais recente, para retomar uma
   --version         mostra a versão da Radamanto`);
 
 const complain = (error: unknown) => {
@@ -327,6 +359,11 @@ export async function main([command = "help", ...args]: string[]) {
   try {
     if (["help", "--help", "-h"].includes(command)) return console.log(help());
     if (command === "--version") return console.log(`radamanto ${version}`);
+    if (command === "runs") {
+      // Resumption does not depend on the index or the network, so handle it before reading either.
+      if (args.length > 1) throw usage("runs [project]");
+      return console.log(listRuns(args[0]));
+    }
     if (env.RADAMANTO_TIMEOUT) {
       seconds = Number(env.RADAMANTO_TIMEOUT);
       // Above this limit, setTimeout fires at once.

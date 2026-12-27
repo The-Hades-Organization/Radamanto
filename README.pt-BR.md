@@ -16,12 +16,12 @@ Duas regras sustentam tudo. Um achado só vale com prova, e uma correção só v
 [Site](https://radamanto-hades.vercel.app/pt-br/) · [A skill](SKILL.md) · [Stacks](references/stacks.md) · [Exploração](references/exploitation.md) · [Modelo de relatório](references/report.pt-BR.md) · [Changelog](CHANGELOG.md) · [Como contribuir](CONTRIBUTING.md#contribuindo-com-a-radamanto)
 
 > [!NOTE]
-> A Radamanto ainda não chegou à 1.0. O ciclo rodou de ponta a ponta em dois projetos pequenos de teste, um em Rust e um em Perl. Num projeto grande em Rust, rodou só a análise, então corrigir e atacar de novo ainda não foram testados nesse porte. Ela também não foi testada com CodeQL ou Strix. Os scripts são testados só no Linux, não no macOS. As instruções foram revisadas depois de cada execução.
+> A Radamanto ainda não chegou à 1.0. O ciclo rodou de ponta a ponta em dois projetos pequenos de teste, um em Rust e um em Perl. Num projeto grande em Rust, já rodou até a fase de exploração; escrever correções e atacar de novo nesse porte ainda estão só parcialmente testados. Ela também não foi testada com CodeQL ou Strix. Os scripts são testados só no Linux, não no macOS. As instruções foram revisadas depois de cada execução.
 
 ## Instalar
 
 ```sh
-git clone --branch v0.1.0 https://github.com/The-Hades-Organization/Radamanto.git
+git clone --branch v0.2.0 https://github.com/The-Hades-Organization/Radamanto.git
 mkdir -p ~/.claude/skills
 ln -sn "$PWD/Radamanto" ~/.claude/skills/radamanto
 ```

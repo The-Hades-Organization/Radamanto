@@ -4,6 +4,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
+Running the full cycle on a large project (a Rust workspace of about a hundred thousand lines) exercised exploitation on a large target for the first time and showed where resuming an interrupted run was manual.
+
+### Added
+
+- `radamanto runs [project]` lists past run folders, newest first, so an interrupted audit is easy to resume: with no argument it lists the projects under the state directory, with a project it lists that project's run folders by date. It reads only the state directory, not the index or the network.
+
+### Changed
+
+- **If you already installed it:** nothing you run changes; `runs` is new and the other commands are unchanged.
+
 ## [0.1.0] - 2026-12-24
 
 The first tagged release. "Changed" and "Fixed" are for those who already used the skill from `main`.
