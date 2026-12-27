@@ -71,4 +71,6 @@ The same idea elsewhere: `replace` in `go.mod`, a `file:` dependency in `package
 
 Try in this order: the one the project already ships; running without installing on the system (`uvx`, `npx`, a container), which downloads packages to a cache; the official binary in the run folder; asking the user to install it; reading by hand. The last option goes into the report as a gap.
 
+Running the tool in the project's CI is a push, so it needs the user's request. In a public repository the log and the artifacts are public too: do not run it there on code that may have an unpublished flaw.
+
 The `semgrep` skill's script looks for the command on the PATH. With `uv`, run it as `uvx --from semgrep bash <baseDir>/scripts/run-scans.sh …`.

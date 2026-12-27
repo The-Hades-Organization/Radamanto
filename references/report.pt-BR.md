@@ -1,6 +1,6 @@
 # Modelo de relatório
 
-O leitor é o dono do projeto e não acompanhou a execução. Versão em português de [report.md](report.md). Estados: `confirmed` é confirmado, `fixed` é corrigido, `awaiting decision` é aguarda decisão, `dismissed` é descartado, `unverified` é não verificado. Apague as seções e os campos que não se aplicam.
+O leitor é o dono do projeto e não acompanhou a execução. Versão em português de [report.md](report.md). Estados: `confirmed` é confirmado, `fixed` é corrigido, `awaiting decision` é aguarda decisão, `latent` é latente (a fraqueza existe, sem caminho de ataque encontrado), `dismissed` é descartado, `unverified` é não verificado. Apague as seções e os campos que não se aplicam.
 
 ````markdown
 # Relatório de segurança: <projeto>
@@ -8,7 +8,7 @@ O leitor é o dono do projeto e não acompanhou a execução. Versão em portugu
 - **Data e commit analisado:** <data>, `<sha>`
 - **Escopo:** <o que foi pedido>
 - **Stacks:** <lista>
-- **Resultado:** <n> confirmados (<n> corrigidos, <n> aguardam decisão), <n> não verificados, <n> descartados
+- **Resultado:** <n> confirmados (<n> corrigidos, <n> aguardam decisão), <n> latentes, <n> não verificados, <n> descartados
 
 <Dois ou três parágrafos: o risco principal, o que mudou e o que o dono precisa decidir ou fazer.>
 
@@ -40,9 +40,13 @@ O leitor é o dono do projeto e não acompanhou a execução. Versão em portugu
 
 **Risco restante.** <O que ainda depende de configuração, implantação ou decisão.>
 
+## Latentes
+
+<Para cada um: a fraqueza, o local, os caminhos tentados, o que a tornaria alcançável e a correção recomendada, ou a mudança que já a cobre. Não tem severidade.>
+
 ## Não verificados
 
-<Para cada um: a suspeita, a severidade estimada, o local, o que foi tentado, o que falta para decidir e a correção recomendada.>
+<Para cada um: a suspeita, a severidade estimada, o local, o que foi tentado, o que falta para decidir (ambiente, sistema operacional ou build) e a correção recomendada.>
 
 ## Descartados
 
