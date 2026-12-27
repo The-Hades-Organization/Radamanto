@@ -21,7 +21,7 @@ What you can build on. Since 0.3.0, the names and formats below only gain additi
 |---|---|
 | `scripts/radamanto list` | one skill per line: id, source, first 12 characters of the commit, license |
 | `scripts/radamanto fetch <id>...` | for each skill, its id on one line, then `read:`, `baseDir:` and `plugin:`, each with an absolute path |
-| `scripts/radamanto outdated` | one skill per line, with its state first |
+| `scripts/radamanto outdated` | one skill per line, with its state first: `up to date` or `outdated` (`em dia` or `desatualizada` in Portuguese). In a script, set `LC_ALL=C` |
 | `scripts/radamanto diff <id>` | a git diff, or nothing |
 | `scripts/radamanto tree <id>...` | one skill per line: hash, id |
 | `scripts/radamanto advisories <runtime>` | one advisory per line, separated by tabs: id, severity, title |
@@ -30,7 +30,7 @@ What you can build on. Since 0.3.0, the names and formats below only gain additi
 | `scripts/radamanto runs <project>` | one absolute path per line, newest run first; runs of the same minute are in the order of their names, reversed |
 | `scripts/radamanto --version` | `radamanto <version>` |
 
-`fetch` and `tree` take `--all` in place of the ids, and print the skills in no fixed order. Notes and errors go to standard error. The exit code is 0 on success, 1 on any error, including one skill among several, and 64 for an unknown command. A command ended by a signal exits with 128 plus its number.
+`fetch` and `tree` take `--all` in place of the ids. They and `outdated` print the skills in no fixed order. Notes and errors go to standard error. The exit code is 0 on success, 1 on any error, including one skill among several, and 64 for an unknown command. A command ended by a signal exits with 128 plus its number.
 
 | Variable | Use |
 |---|---|

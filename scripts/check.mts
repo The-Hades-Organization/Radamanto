@@ -1,4 +1,4 @@
-// Consistency checks: index, version, public names, links, translations and artwork.
+// Consistency checks: index, version, the states and commands in COMPATIBILITY.md, links, translations and artwork.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -26,7 +26,7 @@ const description = /^description: (.+)$/m.exec(skill)?.[1] ?? "";
 if (!description || description.length > 1024) bad.push(`SKILL.md: description has ${description.length} characters, the limit is 1024`);
 if (description.includes(": ")) bad.push("SKILL.md: ': ' in the description breaks the YAML");
 
-// COMPATIBILITY.md promises these names, so it has to list the ones that exist.
+// COMPATIBILITY.md promises these states and commands, so it has to list the ones that exist. The rest of the page is checked by reading.
 const compatibility = read("COMPATIBILITY.md");
 const cycle = skill.split("\n## The cycle\n")[1].split("\n### ")[0];
 const states = Array.from(cycle.matchAll(/^- `([^`]+)`: /gm), (match) => match[1]);

@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [0.3.0] - 2026-12-27
 
-The names and formats of the skill are now listed and kept. The method covers a target that cannot be built and a fix that arrives in a new version, after a full cycle on a large Rust project. Still untried, and needed for 1.0: a run with Strix.
+The names and formats of the skill are now listed and kept. The method covers a target that cannot be built and a fix that arrives in a new version, after a run on a large Rust project whose maintainers wrote the fixes. Still untried, and needed for 1.0: a run with Strix.
 
 ### Added
 
@@ -26,6 +26,8 @@ The names and formats of the skill are now listed and kept. The method covers a 
 
 ### Fixed
 
+- `advisories` prints valid JSON, and one line per advisory, when the feed has an invisible character or a line break.
+- An unknown command prints the help on standard error.
 - The command to list the tags, in the READMEs, puts a release candidate below its final version.
 - `radamanto runs <project>` lists a run folder with a label after the time, such as `2026-12-27-0118-v2`. It used to leave it out without a word, so an older run appeared as the newest.
 

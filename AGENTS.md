@@ -13,7 +13,7 @@ This file is for working on this repository. To use the skill on a project, read
 | `scripts/radamanto` | The command: checks the Node version and loads `radamanto.mts`. Plain JavaScript, so an old Node can read it |
 | `scripts/radamanto.mts` | Downloads the indexed skills, checks them and compares them with upstream |
 | `scripts/radamanto.test.mts` | Its tests, against a local upstream |
-| `scripts/check.mts` | Checks the index, version, public names, links, translations and artwork |
+| `scripts/check.mts` | Checks the index, version, the states and commands in `COMPATIBILITY.md`, links, translations and artwork |
 | `assets/` | Icon, banners and social preview |
 
 ## Conventions

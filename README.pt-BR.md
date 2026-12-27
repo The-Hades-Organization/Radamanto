@@ -19,7 +19,7 @@ Duas regras sustentam tudo. Um achado só vale com prova, e uma correção só v
 > A Radamanto ainda não chegou à 1.0. O que já foi testado:
 >
 > - **Projetos pequenos de teste**, em Rust, Perl e JavaScript: o ciclo completo. O de JavaScript foi auditado por outro modelo do Claude, sem outro contexto. Nenhum agente de outro fornecedor foi testado.
-> - **Um projeto grande em Rust:** as falhas achadas ou confirmadas ali foram corrigidas por quem mantém o projeto numa versão nova, e os ataques repetidos contra ela falharam. A máquina não podia compilar o projeto, então o código gerado por ele foi lido, e não executado.
+> - **Um projeto grande em Rust:** uma parte dele foi auditada. Quem mantém o projeto corrigiu as falhas confirmadas numa versão nova, e os ataques repetidos contra ela falharam. A Radamanto ainda não escreveu uma correção nesse porte. A máquina não podia compilar o projeto, então o código gerado por ele foi lido, e não executado.
 > - **CodeQL:** uma execução da skill dele num projeto pequeno com falhas plantadas, em que ele apontou uma de quatro falhas de fluxo de dados. **Strix:** não testado, porque exige uma chave paga de LLM ou uma conta.
 > - **Só Linux:** os scripts não são testados no macOS.
 

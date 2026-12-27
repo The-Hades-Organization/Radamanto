@@ -397,7 +397,9 @@ test("help, usage and exit codes", () => {
     assert.equal(status, 0, `${args}`);
     assert.match(stdout, /^usage: radamanto <command>\n/);
   }
-  assert.equal(run(l, ["nope"]).status, 64);
+  const unknown = run(l, ["nope"]);
+  assert.deepEqual([unknown.status, unknown.stdout], [64, ""]);
+  assert.match(unknown.stderr, /^usage: /);
   assert.match(run(l, ["help"], { LC_ALL: "pt_BR.UTF-8" }).stdout, /^uso: /);
   assert.deepEqual(run(l, ["fetch"]), { status: 1, stdout: "", stderr: "radamanto: usage: radamanto fetch <id>... | --all\n" });
   assert.deepEqual(run(l, ["diff"]), { status: 1, stdout: "", stderr: "radamanto: usage: radamanto diff <id>\n" });
@@ -415,23 +417,23 @@ test("runFolders keeps only run names and lists them newest first", () => {
   assert.deepEqual(runFolders([]), []);
   // A label tells two runs apart, such as a second run against a new version. A name that only starts like a run is not one.
   assert.deepEqual(
-    runFolders(["2026-12-27-0036", "2026-12-27-0118-v052", "2026-12-27-0118", "2026-12-27-01189", "2026-12-27-0118-", "2026-12-27-0118.old"]),
-    ["2026-12-27-0118-v052", "2026-12-27-0118", "2026-12-27-0036"],
+    runFolders(["2026-12-27-0036", "2026-12-27-0118-v2", "2026-12-27-0118", "2026-12-27-01189", "2026-12-27-0118-", "2026-12-27-0118.old"]),
+    ["2026-12-27-0118-v2", "2026-12-27-0118", "2026-12-27-0036"],
   );
 });
 
 test("runs lists projects, then a project's run folders newest first, without the index or the network", () => {
   const l = setUp();
   const state = join(l.dir, "state");
-  for (const run of ["2026-12-24-1806", "2026-12-27-0020", "2026-12-24-1807"]) mkdirSync(join(state, "radamanto", "zotz", run), { recursive: true });
-  mkdirSync(join(state, "radamanto", "argos", "2026-12-20-1000"), { recursive: true });
+  for (const run of ["2026-12-24-1806", "2026-12-27-0020", "2026-12-24-1807"]) mkdirSync(join(state, "radamanto", "shop", run), { recursive: true });
+  mkdirSync(join(state, "radamanto", "blog", "2026-12-20-1000"), { recursive: true });
   const env = { XDG_STATE_HOME: state };
   // The index is broken and git is gone: runs must still work.
   write(join(l.dir, "program", "skills.json"), "{");
   rmSync(join(l.dir, "bin", "git"));
-  assert.deepEqual(run(l, ["runs"], env), { status: 0, stdout: "argos\nzotz\n", stderr: "" });
-  const dir = join(state, "radamanto", "zotz");
-  assert.deepEqual(run(l, ["runs", "zotz"], env).stdout,
+  assert.deepEqual(run(l, ["runs"], env), { status: 0, stdout: "blog\nshop\n", stderr: "" });
+  const dir = join(state, "radamanto", "shop");
+  assert.deepEqual(run(l, ["runs", "shop"], env).stdout,
     `${join(dir, "2026-12-27-0020")}\n${join(dir, "2026-12-24-1807")}\n${join(dir, "2026-12-24-1806")}\n`);
   // An empty result is a note on stderr with nothing on stdout, so a caller can read a bare list of paths.
   const empty = run(l, ["runs", "unseen"], env);
@@ -444,24 +446,24 @@ test("runs lists projects, then a project's run folders newest first, without th
 test("runs escapes control characters in folder names, so one name cannot forge a line", () => {
   const l = setUp();
   const state = join(l.dir, "state");
-  // A hostile repository root name: an escape sequence and a newline that would otherwise forge a second "zotz" line.
-  const hostile = "evil\u001b[31m\nzotz";
+  // A hostile repository root name: an escape sequence and a newline that would otherwise forge a second "shop" line.
+  const hostile = "evil\u001b[31m\nshop";
   mkdirSync(join(state, "radamanto", hostile), { recursive: true });
   const { status, stdout } = run(l, ["runs"], { XDG_STATE_HOME: state });
   assert.equal(status, 0);
-  assert.equal(stdout, "evil\\u{1b}[31m\\u{a}zotz\n");
+  assert.equal(stdout, "evil\\u{1b}[31m\\u{a}shop\n");
   assert.ok(!stdout.includes("\u001b"), "no raw escape byte");
   assert.equal(stdout.split("\n").filter(Boolean).length, 1, "one entry, not two");
 });
 
 test("runs follows a symlink to a run directory so the newest-first list is complete", { skip: process.platform === "win32" }, () => {
   const l = setUp();
-  const state = join(l.dir, "state"), dir = join(state, "radamanto", "zotz");
+  const state = join(l.dir, "state"), dir = join(state, "radamanto", "shop");
   mkdirSync(join(dir, "2026-12-27-0020"), { recursive: true });
   const real = join(l.dir, "elsewhere", "2026-12-28-0000");
   mkdirSync(real, { recursive: true });
   symlinkSync(real, join(dir, "2026-12-28-0000"));
-  const { stdout } = run(l, ["runs", "zotz"], { XDG_STATE_HOME: state });
+  const { stdout } = run(l, ["runs", "shop"], { XDG_STATE_HOME: state });
   assert.deepEqual(stdout, `${join(dir, "2026-12-28-0000")}\n${join(dir, "2026-12-27-0020")}\n`);
 });
 
@@ -503,6 +505,18 @@ test("advisories: only a signed feed is read", () => {
   assert.deepEqual(advisories(feed, signature, "other", key), { updated, text: "" });
   assert.throws(() => advisories(Buffer.concat([feed, Buffer.from(" ")]), signature, "hermes", key), /signature|assinatura/);
   assert.throws(() => advisories(feed, signature, "hermes"), /signature|assinatura/);
+});
+
+test("advisories: hidden characters break neither the JSON nor the list", () => {
+  const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+  const key = publicKey.export({ type: "spki", format: "pem" }).toString();
+  // U+E0041 takes two UTF-16 units.
+  const one = { id: "X-1", severity: "high", title: "a\ufe0f\u{e0041}\u009b\nX-9\tlow\tb", platforms: ["hermes"] };
+  const feed = Buffer.from(JSON.stringify({ updated: "2026-01-02", advisories: [one] })), signature = sign(null, feed, privateKey).toString("base64");
+  const { text } = advisories(feed, signature, "X-1", key);
+  assert.equal(visible(text), text);
+  assert.deepEqual(JSON.parse(text), one);
+  assert.equal(advisories(feed, signature, "hermes", key).text, "X-1\thigh\ta\\u{fe0f}\\u{e0041}\\u{9b}\\u{a}X-9\\u{9}low\\u{9}b");
 });
 
 // Runs `advisories hermes` against a server of this process. The program's own checks stay, except for the signature.
