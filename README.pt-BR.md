@@ -104,25 +104,25 @@ Para uma versão nova de um projeto que ela já auditou, peça isso: ela repete 
 | 7. Novas brechas | A mesma falha procurada no resto do código, e a própria correção revisada |
 | 8. Relatar | Causa, exploração, correção e novo ataque de cada achado, mais o que não foi coberto |
 
-O relatório e as provas ficam em `~/.local/state/rhadamanthys/`, fora do repositório analisado. Para retomar uma execução interrompida, peça ao agente para continuar; o `scripts/rhadamanthys runs <projeto>` mostra as pastas, da mais recente para a mais antiga. O `scripts/rhadamanthys compare <execução> <execução>` lista o que mudou entre duas delas, e o `scripts/rhadamanthys sarif <execução>` mostra os achados abertos em SARIF.
+O relatório e as provas ficam em `~/.local/state/rhadamanthys/`, fora do repositório analisado. Para retomar uma execução interrompida, peça ao agente para continuar. Os comandos a seguir rodam na pasta que você clonou: o `scripts/rhadamanthys runs <projeto>` mostra as pastas de execução, da mais recente para a mais antiga. O `scripts/rhadamanthys compare <execução> <execução>` lista o que mudou entre duas delas, e o `scripts/rhadamanthys sarif <execução>` mostra os achados abertos em SARIF.
 
-Cada achado termina num destes estados, que ficam em inglês no `findings.json`:
+Cada achado termina num destes estados. O `findings.json` usa o nome em inglês, e o relatório em português, o que está entre parênteses:
 
 | Estado | Significado |
 |---|---|
-| `confirmed` | Uma prova passou |
-| `fixed` | A correção está no código, e a mesma prova agora falha |
-| `awaiting decision` | Confirmado, e a correção depende de você |
-| `accepted` | Confirmado, e você decidiu deixar como está. A próxima auditoria não pergunta de novo, a não ser que algo nele tenha mudado |
-| `latent` | A fraqueza está no código, e não foi achado um caminho para um invasor |
-| `unverified` | Não deu para decidir, com o que impediu |
-| `dismissed` | Não é falha, algo já protege, ou foi juntado a outro achado |
+| `confirmed` (confirmado) | Uma prova passou |
+| `fixed` (corrigido) | A correção está no código, e a mesma prova agora falha |
+| `awaiting decision` (aguarda decisão) | Confirmado, e a correção depende de você |
+| `accepted` (aceito) | Confirmado, e você decidiu deixar como está. A próxima auditoria não pergunta de novo, a não ser que algo nele tenha mudado |
+| `latent` (latente) | A fraqueza está no código, e não foi achado um caminho para um invasor |
+| `unverified` (não verificado) | Não deu para decidir, com o que impediu |
+| `dismissed` (descartado) | Não é falha, algo já protege, ou foi juntado a outro achado |
 
 ## Limites e permissões
 
 O agente pergunta antes de atacar algo que não seja uma cópia local, enviar código para fora da máquina, rodar algo pago ou instalar ferramentas no sistema. Ele só faz commit, push ou abre issues e pull requests quando você pede. Avisos a mantenedores, advisories e pedidos de CVE saem como rascunho, e quem envia é você.
 
-Sem perguntar, ele pode consultar os pacotes públicos do projeto, por nome e versão, e baixar ferramentas para a pasta da execução. As duas coisas ficam no relatório. Um segredo que ele acha aparece ali só com o local e os 4 primeiros caracteres, e não é testado no serviço real.
+Sem perguntar, ele pode consultar os pacotes públicos do projeto, por nome e versão, e baixar ferramentas para a pasta da execução. Se houver pacotes privados, ele pergunta antes. As duas coisas ficam no relatório. Um segredo que ele acha aparece ali só com o local e os 4 primeiros caracteres, e não é testado no serviço real.
 
 Essas regras são instruções que o agente segue, e nada na Rhadamanthys as impõe: mantenha ligados os pedidos de permissão do seu agente. O build e os testes de um repositório de outra pessoa são código que pode ser hostil. A skill manda o agente rodar isso num contêiner sem rede, ou avisar você antes quando não houver um.
 
@@ -136,7 +136,7 @@ O [references/stacks.md](references/stacks.md) liga as stacks comuns às ferrame
 
 ## Skills indexadas
 
-A profundidade de cada fase vem de 16 skills de terceiros, da Cloudflare, Trail of Bits, Sentry, OpenAI, Strix, Superagent e Addy Osmani. A Rhadamanthys não copia nenhuma: o [`skills.json`](skills.json) registra a origem, o commit e o hash da pasta, e o script baixa cada uma quando uma fase precisa dela.
+A profundidade de cada fase vem de 16 skills de terceiros, da Cloudflare, Trail of Bits, Sentry, OpenAI, Strix, Superagent e Addy Osmani. A Rhadamanthys não copia nenhuma: o [`skills.json`](skills.json) registra a origem, o commit e o hash da pasta, e o script baixa cada uma quando uma fase precisa dela. Na pasta que você clonou:
 
 ```sh
 scripts/rhadamanthys list          # origem, commit e licença
@@ -168,9 +168,9 @@ O agente segue o texto dessas skills, então o commit fixado evita que uma mudan
 | Todos | 96 | 70 | 82 |
 
 - Uma oportunidade é uma falha numa execução. As duas versões acharam todas as falhas plantadas, e a diferença está em falhas que ninguém plantou.
-- Os dois projetos com diferença são os que inspiraram o texto da 1.2.0. No projeto novo, elas empatam.
+- Os dois projetos com diferença são os que inspiraram o texto da 1.2.0. No projeto novo, as duas acharam tudo, então ele não tem como mostrar diferença.
 - Com o gabarito como estava antes das execuções, a diferença é de 7, e não de 12.
-- Foi um modelo só, e a medição cobriu achar, e não provar.
+- Foi um modelo só, e a medição conta o que foi achado, não o que foi provado.
 - Uma execução da 1.2.0 custa mais: 91 mil tokens em média, contra 69 mil.
 
 Nenhuma das duas acusou as iscas, que são código seguro com cara de falha. [O método, os números e seus limites, em inglês](evals/README.md#results).
@@ -181,7 +181,7 @@ Em toda a linha 1.x, os pedidos, comandos, formatos e estados do [COMPATIBILITY.
 
 ## Segurança
 
-A Rhadamanthys manda um agente executar ataques, então uma falha nela pode causar dano na sua máquina. Relate em particular, como explica o [SECURITY.md](SECURITY.md#política-de-segurança). Uma falha que ela não achou ou um falso positivo vão numa [issue](https://github.com/The-Hades-Organization/Rhadamanthys/issues) comum.
+A Rhadamanthys manda um agente executar ataques, então uma falha nela pode causar dano na sua máquina. Relate em particular, como explica o [SECURITY.md](SECURITY.md#política-de-segurança). Uma falha que ela não achou ou um falso positivo vai numa [issue](https://github.com/The-Hades-Organization/Rhadamanthys/issues) comum.
 
 ## O nome
 

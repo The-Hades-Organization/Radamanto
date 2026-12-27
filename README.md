@@ -104,7 +104,7 @@ For a new version of a project it audited before, ask for that: it repeats the o
 | 7. New gaps | The same flaw searched for elsewhere, and the fix itself reviewed |
 | 8. Report | Cause, exploitation, fix and new attack for each finding, plus what was not covered |
 
-The report and the proofs go to `~/.local/state/rhadamanthys/`, outside the repository under analysis. To resume a run that was interrupted, ask the agent to continue it; `scripts/rhadamanthys runs <project>` shows the folders, newest first. `scripts/rhadamanthys compare <run> <run>` lists what changed between two of them, and `scripts/rhadamanthys sarif <run>` prints the open findings as SARIF.
+The report and the proofs go to `~/.local/state/rhadamanthys/`, outside the repository under analysis. To resume a run that was interrupted, ask the agent to continue it. The commands below run in the folder you cloned: `scripts/rhadamanthys runs <project>` shows the run folders, newest first. `scripts/rhadamanthys compare <run> <run>` lists what changed between two of them, and `scripts/rhadamanthys sarif <run>` prints the open findings as SARIF.
 
 Each finding ends in one of these states:
 
@@ -122,7 +122,7 @@ Each finding ends in one of these states:
 
 The agent asks before attacking anything that is not a local copy, sending code off the machine, running something paid, or installing tools on the system. It commits, pushes and opens issues or pull requests only when you ask. Reports to maintainers, advisories and CVE requests come out as drafts, and you send them.
 
-Without asking, it can look up the public packages of the project by name and version, and download tools into the run folder. The report records both. A secret it finds appears there only as its location and first 4 characters, and is not tested on the real service.
+Without asking, it can look up the public packages of the project by name and version, and download tools into the run folder. If there are private packages, it asks first. The report records both. A secret it finds appears there only as its location and first 4 characters, and is not tested on the real service.
 
 These rules are instructions that the agent follows, and nothing in Rhadamanthys enforces them: keep the permission prompts of your agent on. The build and the tests of someone else's repository are code that may be hostile. The skill has the agent run them in a container with no network, or warn you first when there is none.
 
@@ -136,7 +136,7 @@ An audit that finds nothing does not show that the project is safe. The report l
 
 ## Indexed skills
 
-The depth of each phase comes from 16 third-party skills, by Cloudflare, Trail of Bits, Sentry, OpenAI, Strix, Superagent and Addy Osmani. Rhadamanthys does not copy them: [`skills.json`](skills.json) records the source, the commit and the hash of the folder, and the script downloads each one when a phase needs it.
+The depth of each phase comes from 16 third-party skills, by Cloudflare, Trail of Bits, Sentry, OpenAI, Strix, Superagent and Addy Osmani. Rhadamanthys does not copy them: [`skills.json`](skills.json) records the source, the commit and the hash of the folder, and the script downloads each one when a phase needs it. In the folder you cloned:
 
 ```sh
 scripts/rhadamanthys list          # source, commit and license
@@ -168,7 +168,7 @@ The agent follows the text of those skills, so the pinned commit keeps an upstre
 | All | 96 | 70 | 82 |
 
 - A chance is one flaw in one run. Both versions found every planted flaw, and the difference is in flaws nobody planted.
-- The two projects with a difference are the ones that inspired the text of 1.2.0. In the new one, they tie.
+- The two projects with a difference are the ones that inspired the text of 1.2.0. In the new one, both found everything, so it cannot show a difference.
 - With the answer key as it was before the runs, the difference is 7 and not 12.
 - It was one model, and only finding was measured, not proving.
 - A run of 1.2.0 costs more: 91 thousand tokens on average, against 69 thousand.
