@@ -23,11 +23,11 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 22.18.0 # the oldest version the scripts support
-      - run: node --test scripts/radamanto.test.mts
+      - run: node --test scripts/rhadamanthys.test.mts
         env:
           LC_ALL: C
-      - run: node --test scripts/radamanto.test.mts
+      - run: node --test scripts/rhadamanthys.test.mts
         env:
           LC_ALL: pt_BR.UTF-8 # the script reads the variable: the locale does not need to be installed
       - run: node scripts/check.mts
-      - run: scripts/radamanto fetch --all
+      - run: scripts/rhadamanthys fetch --all

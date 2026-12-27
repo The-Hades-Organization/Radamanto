@@ -1,0 +1,10 @@
+#!/usr/bin/env node
+// Checks the runtime before loading the program: an old Node cannot read TypeScript. Keep this file in plain JavaScript,
+// with nothing that depends on it being CommonJS or a module.
+if (process.features.typescript || process.versions.bun) {
+  import("./rhadamanthys.mts").then((program) => program.main(process.argv.slice(2)));
+} else {
+  const pt = /^pt/.test(process.env.LC_ALL || process.env.LC_MESSAGES || process.env.LANG || "");
+  console.error((/radamanto$/.test(process.argv[1]) ? "radamanto: " : "rhadamanthys: ") + (pt ? "precisa do Node 22.18 ou mais novo; este é o " : "needs Node 22.18 or newer; this is ") + process.version);
+  process.exitCode = 1;
+}

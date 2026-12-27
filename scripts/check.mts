@@ -2,7 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { help, problem, version, type Index } from "./radamanto.mts";
+import { help, problem, version, type Index } from "./rhadamanthys.mts";
 
 process.chdir(join(import.meta.dirname, ".."));
 const bad: string[] = [];
@@ -33,7 +33,7 @@ const states = Array.from(cycle.matchAll(/^- `([^`]+)`: /gm), (match) => match[1
 const promised = Array.from((/^- \*\*State:\*\* (.+)$/m.exec(compatibility)?.[1] ?? "").matchAll(/`([^`]+)`/g), (match) => match[1]);
 if (!states.length || states.join() !== promised.join()) bad.push(`the states differ: SKILL.md has ${states.join(", ")}; COMPATIBILITY.md has ${promised.join(", ")}`);
 const commands = Array.from(help().matchAll(/^  (?:--)?([a-z]+)/gm), (match) => match[1]);
-const listed = Array.from(compatibility.matchAll(/^\| `scripts\/radamanto (?:--)?([a-z]+)/gm), (match) => match[1]);
+const listed = Array.from(compatibility.matchAll(/^\| `scripts\/rhadamanthys (?:--)?([a-z]+)/gm), (match) => match[1]);
 const missing = [...commands.filter((name) => !listed.includes(name)), ...listed.filter((name) => !commands.includes(name))];
 if (missing.length) bad.push(`the help and COMPATIBILITY.md have different commands: ${missing.join(", ")}`);
 
@@ -49,6 +49,8 @@ for (const file of ["README.md", "README.pt-BR.md"]) {
   const tags = Array.from(read(file).matchAll(/^git clone (?:--branch v(\S+))?/gm), (match) => match[1]);
   if (!tags.length || tags.some((tag) => tag !== stable)) bad.push(`${file}: the install command is not for v${stable}`);
 }
+
+if (read("scripts/radamanto") !== read("scripts/rhadamanthys")) bad.push("scripts/radamanto and scripts/rhadamanthys have to be the same file");
 
 const headings = (text: string) => text.replace(/^```.*?^```/gms, "").matchAll(/^(#+) (.+)$/gm);
 const anchors = (text: string) => Array.from(headings(text), ([, , title]) =>

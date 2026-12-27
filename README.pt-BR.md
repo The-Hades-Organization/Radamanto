@@ -1,24 +1,24 @@
 <p align="center">
-  <img src="assets/banner.pt-BR.svg" alt="Radamanto: achar, provar, corrigir, atacar de novo. Skill de segurança para agentes, em qualquer stack." width="100%">
+  <img src="assets/banner.pt-BR.svg" alt="Rhadamanthys: achar, provar, corrigir, atacar de novo. Skill de segurança para agentes, em qualquer stack." width="100%">
 </p>
 
-# Radamanto
+# Rhadamanthys
 
-[![CI](https://github.com/The-Hades-Organization/Radamanto/actions/workflows/ci.yml/badge.svg)](https://github.com/The-Hades-Organization/Radamanto/actions/workflows/ci.yml)
+[![CI](https://github.com/The-Hades-Organization/Rhadamanthys/actions/workflows/ci.yml/badge.svg)](https://github.com/The-Hades-Organization/Rhadamanthys/actions/workflows/ci.yml)
 [![Licença: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [English](README.md) · **Português (Brasil)**
 
-A Radamanto é uma skill de segurança para agentes de código. Ela leva um repositório, em qualquer stack, por um ciclo completo: achar vulnerabilidades, provar cada uma com exploração local, corrigir, atacar de novo, procurar novas brechas e escrever um relatório que explica a causa e a correção.
+A Rhadamanthys é uma skill de segurança para agentes de código. Ela leva um repositório, em qualquer stack, por um ciclo completo: achar vulnerabilidades, provar cada uma com exploração local, corrigir, atacar de novo, procurar novas brechas e escrever um relatório que explica a causa e a correção.
 
 Duas regras sustentam tudo. Um achado só vale com prova, e uma correção só vale quando o mesmo ataque, repetido, falha.
 
-[Site](https://radamanto-hades.vercel.app/pt-br/) · [A skill](SKILL.md) · [Stacks](references/stacks.md) · [Exploração](references/exploitation.md) · [Modelo de relatório](references/report.pt-BR.md) · [Compatibilidade](COMPATIBILITY.md#compatibilidade) · [Changelog](CHANGELOG.md) · [Como contribuir](CONTRIBUTING.md#contribuindo-com-a-radamanto)
+[Site](https://radamanto-hades.vercel.app/pt-br/) · [A skill](SKILL.md) · [Stacks](references/stacks.md) · [Exploração](references/exploitation.md) · [Modelo de relatório](references/report.pt-BR.md) · [Compatibilidade](COMPATIBILITY.md#compatibilidade) · [Changelog](CHANGELOG.md) · [Como contribuir](CONTRIBUTING.md#contribuindo-com-a-rhadamanthys)
 
 > [!NOTE]
-> Os comandos, formatos e estados do [COMPATIBILITY.md](COMPATIBILITY.md#compatibilidade) continuam compatíveis até a próxima versão principal. Onde a Radamanto já foi usada:
+> Os comandos, formatos e estados do [COMPATIBILITY.md](COMPATIBILITY.md#compatibilidade) continuam compatíveis até a próxima versão principal. Onde a Rhadamanthys já foi usada:
 >
-> - **Projetos em Rust desta organização**, em auditorias do que há de novo e de mais exposto numa versão, e não de todas as linhas. Falhas que elas confirmaram estão nas notas das versões que as corrigem: Zotz [0.5.2](https://github.com/The-Hades-Organization/Zotz/releases/tag/v0.5.2) e [0.6.2](https://github.com/The-Hades-Organization/Zotz/releases/tag/v0.6.2), Itzamna [0.2.1](https://github.com/The-Hades-Organization/Itzamna/releases/tag/v0.2.1) e [0.2.2](https://github.com/The-Hades-Organization/Itzamna/releases/tag/v0.2.2), Argos [0.3.1](https://github.com/The-Hades-Organization/Argos/releases/tag/v0.3.1) e Hephaestus [0.3.1](https://github.com/The-Hades-Organization/Hephaestus/releases/tag/v0.3.1). As correções foram escritas fora das auditorias, então a Radamanto ainda não escreveu uma nesse porte. No Zotz 0.5.2, no Itzamna 0.2.1 e no Argos 0.3.1, os ataques originais foram repetidos contra uma versão corrigida, e falharam. No Zotz, o código que ele gera foi lido, e não executado, porque não dava para compilar o projeto ali.
+> - **Projetos em Rust desta organização**, em auditorias do que há de novo e de mais exposto numa versão, e não de todas as linhas. Falhas que elas confirmaram estão nas notas das versões que as corrigem: Zotz [0.5.2](https://github.com/The-Hades-Organization/Zotz/releases/tag/v0.5.2) e [0.6.2](https://github.com/The-Hades-Organization/Zotz/releases/tag/v0.6.2), Itzamna [0.2.1](https://github.com/The-Hades-Organization/Itzamna/releases/tag/v0.2.1) e [0.2.2](https://github.com/The-Hades-Organization/Itzamna/releases/tag/v0.2.2), Argos [0.3.1](https://github.com/The-Hades-Organization/Argos/releases/tag/v0.3.1) e Hephaestus [0.3.1](https://github.com/The-Hades-Organization/Hephaestus/releases/tag/v0.3.1). As correções foram escritas fora das auditorias, então a Rhadamanthys ainda não escreveu uma nesse porte. No Zotz 0.5.2, no Itzamna 0.2.1 e no Argos 0.3.1, os ataques originais foram repetidos contra uma versão corrigida, e falharam. No Zotz, o código que ele gera foi lido, e não executado, porque não dava para compilar o projeto ali.
 > - **Projetos pequenos de teste**, em Rust, Perl e JavaScript: o ciclo completo, com as correções.
 > - **CodeQL:** uma execução da skill dele num projeto pequeno com falhas plantadas, em que ele apontou uma de quatro falhas de fluxo de dados.
 >
@@ -27,16 +27,16 @@ Duas regras sustentam tudo. Um achado só vale com prova, e uma correção só v
 ## Instalar
 
 ```sh
-git clone --branch v1.0.0 https://github.com/The-Hades-Organization/Radamanto.git
+git clone --branch v1.1.0 https://github.com/The-Hades-Organization/Rhadamanthys.git
 mkdir -p ~/.claude/skills
-ln -sn "$PWD/Radamanto" ~/.claude/skills/radamanto
+ln -sn "$PWD/Rhadamanthys" ~/.claude/skills/rhadamanthys
 ```
 
 O caminho acima é o do Claude Code. Em outro agente, crie o link na pasta em que ele procura skills, ou peça para ele ler o `SKILL.md`.
 
 Você precisa de Linux com [Node](https://nodejs.org) 22.18 ou mais novo e `git` 2.35 ou mais novo. Não há nada para compilar nem instalar com npm: o Node roda o código que você clonou.
 
-O Bun também serve, com `bun --config=/dev/null --no-env-file scripts/radamanto <comando>`. Mantenha as duas opções: sem elas, o Bun executa o código indicado por um `bunfig.toml` no repositório analisado.
+O Bun também serve, com `bun --config=/dev/null --no-env-file scripts/rhadamanthys <comando>`. Mantenha as duas opções: sem elas, o Bun executa o código indicado por um `bunfig.toml` no repositório analisado.
 
 As ferramentas de análise dependem da stack e são opcionais: sem elas, o agente lê o código à mão e registra a lacuna no relatório.
 
@@ -49,24 +49,41 @@ git fetch --tags
 git -c versionsort.suffix=- tag --sort=-v:refname
 git show <tag>:CHANGELOG.md
 git checkout <tag>
-scripts/radamanto --version
+scripts/rhadamanthys --version
 ```
 
 O link simbólico continua valendo. Para voltar, faça o checkout da tag anterior. Uma cópia que acompanha a `main` passa para uma tag com os mesmos comandos. Entre uma versão e outra, o `--version` na `main` ainda mostra a última.
 
-As skills já baixadas ficam em `~/.cache/radamanto`. Quando uma versão fixa outro commit, o `fetch` baixa para uma pasta nova e não mexe na antiga. As pastas de execuções passadas continuam valendo: uma versão pode acrescentar arquivos e estados a elas, como diz o [COMPATIBILITY.md](COMPATIBILITY.md#compatibilidade).
+As skills já baixadas ficam em `~/.cache/rhadamanthys`. Quando uma versão fixa outro commit, o `fetch` baixa para uma pasta nova e não mexe na antiga. As pastas de execuções passadas continuam valendo: uma versão pode acrescentar arquivos e estados a elas, como diz o [COMPATIBILITY.md](COMPATIBILITY.md#compatibilidade).
+
+### Se você instalou a Radamanto
+
+Radamanto é o nome anterior, até a 1.0.0. Para atualizar, bastam `git fetch --tags` e `git checkout v1.1.0`: o comando, as variáveis, as pastas e o `/radamanto` antigos continuam funcionando. Para usar o nome novo em tudo, rode isto na pasta onde está o seu clone, em bash ou no fish 3 ou mais novo. Se o seu clone ou o seu link tiver outro nome, troque nos comandos:
+
+```sh
+cd Radamanto &&
+git remote set-url origin https://github.com/The-Hades-Organization/Rhadamanthys.git &&
+git fetch --tags &&
+git checkout v1.1.0 &&
+cd .. &&
+mv Radamanto Rhadamanthys &&
+rm ~/.claude/skills/radamanto &&
+ln -sn "$PWD/Rhadamanthys" ~/.claude/skills/rhadamanthys
+```
+
+O `rm` apaga só o link, e o comando passa a ser `/rhadamanthys` na próxima sessão. As skills baixadas e as execuções passadas ficam nas pastas chamadas `radamanto`, que continuam em uso. Para voltar, rode `git checkout v1.0.0` no clone: ela só conhece as pastas chamadas `radamanto`, e o script dela é o `scripts/radamanto`. O link fica como está.
 
 ## Usar
 
 | Comando | O que faz |
 |---|---|
-| `/radamanto auditar` | O ciclo completo: acha, prova, corrige, ataca de novo e relata |
-| `/radamanto auditar --so-analise` | Acha e prova, sem mexer no código |
-| `/radamanto revisar <PR ou diff>` | Revisa a segurança de uma mudança |
-| `/radamanto confirmar <achado>` | Diz se uma suspeita é real |
-| `/radamanto corrigir <achado>` | Corrige uma vulnerabilidade conhecida e testa a correção |
-| `/radamanto deps`, `ci`, `ameacas` | Dependências, workflows de CI ou modelo de ameaças |
-| `/radamanto skill <caminho>` | Avalia uma skill de agente antes de você instalar |
+| `/rhadamanthys auditar` | O ciclo completo: acha, prova, corrige, ataca de novo e relata |
+| `/rhadamanthys auditar --so-analise` | Acha e prova, sem mexer no código |
+| `/rhadamanthys revisar <PR ou diff>` | Revisa a segurança de uma mudança |
+| `/rhadamanthys confirmar <achado>` | Diz se uma suspeita é real |
+| `/rhadamanthys corrigir <achado>` | Corrige uma vulnerabilidade conhecida e testa a correção |
+| `/rhadamanthys deps`, `ci`, `ameacas` | Dependências, workflows de CI ou modelo de ameaças |
+| `/rhadamanthys skill <caminho>` | Avalia uma skill de agente antes de você instalar |
 
 Você também pode pedir com as suas palavras, em português ou inglês. O relatório vem no idioma em que você escreve.
 
@@ -83,7 +100,7 @@ Você também pode pedir com as suas palavras, em português ou inglês. O relat
 | 7. Novas brechas | A mesma falha procurada no resto do código, e a própria correção revisada |
 | 8. Relatar | Causa, exploração, correção e novo ataque de cada achado, mais o que não foi coberto |
 
-O relatório e as provas ficam em `~/.local/state/radamanto/`, fora do repositório analisado. Para retomar uma execução interrompida, peça ao agente para continuar; o `scripts/radamanto runs <projeto>` mostra as pastas, da mais recente para a mais antiga.
+O relatório e as provas ficam em `~/.local/state/rhadamanthys/`, fora do repositório analisado. Para retomar uma execução interrompida, peça ao agente para continuar; o `scripts/rhadamanthys runs <projeto>` mostra as pastas, da mais recente para a mais antiga.
 
 O agente pergunta antes de atacar algo que não seja uma cópia local, enviar código para fora da máquina, rodar algo pago ou instalar ferramentas no sistema. Ele só faz commit quando você pede.
 
@@ -93,13 +110,13 @@ O [references/stacks.md](references/stacks.md) liga as stacks comuns às ferrame
 
 ## Skills indexadas
 
-A profundidade de cada fase vem de 16 skills de terceiros, da Cloudflare, Trail of Bits, Sentry, OpenAI, Strix, Superagent e Addy Osmani. A Radamanto não copia nenhuma: o [`skills.json`](skills.json) registra a origem, o commit e o hash da pasta, e o script baixa cada uma quando uma fase precisa dela.
+A profundidade de cada fase vem de 16 skills de terceiros, da Cloudflare, Trail of Bits, Sentry, OpenAI, Strix, Superagent e Addy Osmani. A Rhadamanthys não copia nenhuma: o [`skills.json`](skills.json) registra a origem, o commit e o hash da pasta, e o script baixa cada uma quando uma fase precisa dela.
 
 ```sh
-scripts/radamanto list          # origem, commit e licença
-scripts/radamanto fetch <id>    # baixa no commit fixado
-scripts/radamanto outdated      # o que mudou no upstream
-scripts/radamanto diff <id>     # a mudança desde o commit fixado
+scripts/rhadamanthys list          # origem, commit e licença
+scripts/rhadamanthys fetch <id>    # baixa no commit fixado
+scripts/rhadamanthys outdated      # o que mudou no upstream
+scripts/rhadamanthys diff <id>     # a mudança desde o commit fixado
 ```
 
 O `fetch` recalcula o hash a partir dos arquivos no disco a cada vez, e recusa um download ou uma cópia em cache que não confira.
@@ -108,9 +125,9 @@ O agente segue o texto dessas skills, então o commit fixado evita que uma mudan
 
 ## O nome
 
-Radamanto foi um legislador de Creta e virou um dos três juízes do submundo grego, com Minos e Éaco. Na *Eneida*, ele faz os mortos confessarem o que esconderam em vida.
+Rhadamanthys, ou Radamanto em português, foi um legislador de Creta e virou um dos três juízes do submundo grego, com Minos e Éaco. Na *Eneida*, ele faz os mortos confessarem o que esconderam em vida.
 
-O carneiro vem do juramento dele. Segundo a [Suda](https://www.cs.uky.edu/~raphael/sol/sol-entries/lambda/93), um léxico bizantino, ele foi o primeiro a proibir que se jurasse pelos deuses, e mandou jurar pelo ganso, pelo cão e pelo carneiro. Em grego, *krios* é tanto o carneiro quanto o aríete. A Radamanto não aceita nada por fé, e bate de novo no mesmo muro.
+O carneiro vem do juramento dele. Segundo a [Suda](https://www.cs.uky.edu/~raphael/sol/sol-entries/lambda/93), um léxico bizantino, ele foi o primeiro a proibir que se jurasse pelos deuses, e mandou jurar pelo ganso, pelo cão e pelo carneiro. Em grego, *krios* é tanto o carneiro quanto o aríete. A Rhadamanthys não aceita nada por fé, e bate de novo no mesmo muro.
 
 ## Licença
 
