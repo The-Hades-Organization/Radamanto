@@ -92,7 +92,7 @@ Keep everything in `${XDG_STATE_HOME:-~/.local/state}/radamanto/<project>/<YYYY-
 
 - `candidate`: not decided yet; none is left at the end.
 - `confirmed`: a proof passed.
-- `fixed`: confirmed, and the fix is in place. Until phase 6 is done, write `fixed (not attacked again)` in `findings.md`; the report never has that form.
+- `fixed`: confirmed, the fix is in place, and the same proof now fails. Between phases 5 and 6, write `fixed (not attacked again)` in `findings.md`; if the run ends there, the report says `confirmed`, with the fix described as not attacked again.
 - `awaiting decision`: confirmed, and the fix depends on the owner.
 - `latent`: the weakness is in the code, and after real attempts you found no path that lets an attacker reach it.
 - `dismissed`: something protects it, or it is not a weakness.
@@ -146,7 +146,7 @@ For each `fixed`, repeat the original proof, unchanged, against a fresh copy of 
 
 When the fix comes in a new version published by the project, repeat the proof of every finding that was ever confirmed, and not only of those the release notes mention: a version may fix more, or less, than it says. The findings and the proofs are in the past run folder; keep their ids. A `latent` or `unverified` finding has no proof that passed, so a failed attempt says nothing about a fix: take it through phase 4 again. A bypass goes to the user and leaves the finding `confirmed`. "Where to run" in `references/exploitation.md` applies to the new version as well. The same proof must still pass on the old version, in the same environment, or a failure on the new one means nothing.
 
-**Done when:** for each `fixed`, the original proof fails, the variations fail, the regression test passes, and no test that used to pass broke. Only the suite and the regression test of a published version you cannot build may be left out, and the report names them. Without the original proof and the variations, the finding goes back to `confirmed`. A bypass that works sends the finding back to phase 5.
+**Done when:** for each `fixed`, the original proof fails, the variations fail, the regression test passes, and no test that used to pass broke. Only the suite and the regression test of a published version you cannot build may be left out, and the report names them. Without the original proof and the variations, the finding goes back to `confirmed`. A bypass that works sends the finding back to phase 5, unless the fix came in a published version.
 
 ### 7. Look for new gaps
 

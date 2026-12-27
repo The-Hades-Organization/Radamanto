@@ -9,7 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The state `latent`, for a weakness that is in the code and that no attacker was found to reach. It used to share `unverified` with what could not be tested. The report templates have a section for it.
 - `target.md` in the run folder records how to prepare the target again, so a run can be resumed after its copies are deleted.
 - What to do when the target cannot be built: which phases still run, what waits for the next version, and how to check generated code without building it.
-- A route for a new version of a project audited before. It repeats every open proof, and not only those the release notes mention.
+- A route for a new version of a project audited before. It repeats the proof of every finding that was ever confirmed, and not only of those the release notes mention.
 - Rules for proofs of resource exhaustion, and for proofs on a machine without the usual network tools.
 
 ### Changed
