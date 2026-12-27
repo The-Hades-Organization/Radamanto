@@ -16,7 +16,7 @@ Duas regras sustentam tudo. Um achado só vale com prova, e uma correção só v
 [Site](https://radamanto-hades.vercel.app/pt-br/) · [A skill](SKILL.md) · [Stacks](references/stacks.md) · [Exploração](references/exploitation.md) · [Modelo de relatório](references/report.pt-BR.md) · [Compatibilidade](COMPATIBILITY.md#compatibilidade) · [Changelog](CHANGELOG.md) · [Como contribuir](CONTRIBUTING.md#contribuindo-com-a-radamanto)
 
 > [!NOTE]
-> A 1.0.0-rc.1 é a candidata à 1.0, e a última versão estável é a 0.3.0. Onde a Radamanto já foi usada:
+> Os comandos, formatos e estados do [COMPATIBILITY.md](COMPATIBILITY.md#compatibilidade) continuam compatíveis até a próxima versão principal. Onde a Radamanto já foi usada:
 >
 > - **Projetos em Rust desta organização**, em auditorias do que há de novo e de mais exposto numa versão, e não de todas as linhas. Falhas que elas confirmaram estão nas notas das versões que as corrigem: Zotz [0.5.2](https://github.com/The-Hades-Organization/Zotz/releases/tag/v0.5.2) e [0.6.2](https://github.com/The-Hades-Organization/Zotz/releases/tag/v0.6.2), Itzamna [0.2.1](https://github.com/The-Hades-Organization/Itzamna/releases/tag/v0.2.1), Argos [0.3.1](https://github.com/The-Hades-Organization/Argos/releases/tag/v0.3.1) e Hephaestus [0.3.1](https://github.com/The-Hades-Organization/Hephaestus/releases/tag/v0.3.1). As correções foram escritas fora das auditorias, então a Radamanto ainda não escreveu uma nesse porte. No Zotz 0.5.2, no Itzamna 0.2.1 e no Argos 0.3.1, os ataques originais foram repetidos contra uma versão corrigida, e falharam. No Zotz, o código que ele gera foi lido, e não executado, porque não dava para compilar o projeto ali.
 > - **Projetos pequenos de teste**, em Rust, Perl e JavaScript: o ciclo completo, com as correções.
@@ -27,14 +27,14 @@ Duas regras sustentam tudo. Um achado só vale com prova, e uma correção só v
 ## Instalar
 
 ```sh
-git clone --branch v0.3.0 https://github.com/The-Hades-Organization/Radamanto.git
+git clone --branch v1.0.0 https://github.com/The-Hades-Organization/Radamanto.git
 mkdir -p ~/.claude/skills
 ln -sn "$PWD/Radamanto" ~/.claude/skills/radamanto
 ```
 
 O caminho acima é o do Claude Code. Em outro agente, crie o link na pasta em que ele procura skills, ou peça para ele ler o `SKILL.md`.
 
-Você precisa de Linux com [Node](https://nodejs.org) 22.18 ou mais novo e `git` 2.35 ou mais novo. Não há nada para compilar nem instalar com npm: o Node roda o código que você clonou. Para usar a candidata, clone a tag `v1.0.0-rc.1` no lugar.
+Você precisa de Linux com [Node](https://nodejs.org) 22.18 ou mais novo e `git` 2.35 ou mais novo. Não há nada para compilar nem instalar com npm: o Node roda o código que você clonou.
 
 O Bun também serve, com `bun --config=/dev/null --no-env-file scripts/radamanto <comando>`. Mantenha as duas opções: sem elas, o Bun executa o código indicado por um `bunfig.toml` no repositório analisado.
 

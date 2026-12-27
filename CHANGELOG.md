@@ -4,9 +4,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [1.0.0-rc.1] - 2026-12-27
+## [1.0.0] - 2026-12-27
 
-Release candidate of 1.0, to be used for real before it is called stable. The commands, the formats and the states are those of 0.3.0. The last stable version is still 0.3.0, and it is the one the READMEs install.
+First stable version. The commands, the formats and the states are those of 0.3.0, and a change that breaks one of them now waits for a new major version: [COMPATIBILITY.md](COMPATIBILITY.md) lists them. There was no release candidate and no trial period after 0.3.0. The READMEs say what was not tested.
 
 ### Added
 

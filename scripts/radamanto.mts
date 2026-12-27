@@ -8,7 +8,7 @@ import { homedir } from "node:os";
 import { join, resolve, sep } from "node:path";
 
 // The last release; commits of `main` after it keep the number. `check.mts` compares it with CHANGELOG.md and the READMEs.
-export const version = "1.0.0-rc.1";
+export const version = "1.0.0";
 
 type Source = { commit: string; license: string };
 type Entry = { source: string; root: string; tree: string; skill: string; entry?: string };

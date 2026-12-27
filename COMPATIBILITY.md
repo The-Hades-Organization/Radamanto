@@ -2,7 +2,7 @@
 
 **English** · [Português (Brasil)](#compatibilidade)
 
-What you can build on. Since 0.3.0, the names and formats below only gain additions: a change that would break them keeps the old form working, or waits for a new major version. The [changelog](CHANGELOG.md) says what to do in each case.
+What you can build on. Within a major version, the names and formats below only gain additions: a change that would break them keeps the old form working, or waits for the next major version. They are the same since 0.3.0. The [changelog](CHANGELOG.md) says what to do in each case.
 
 ## Requests to the agent
 
@@ -70,7 +70,7 @@ What you can build on. Since 0.3.0, the names and formats below only gain additi
 
 # Compatibilidade
 
-As tabelas acima valem para os dois idiomas. Desde a 0.3.0, os nomes e formatos delas só ganham acréscimos: uma mudança que os quebraria mantém a forma antiga funcionando ou espera uma nova versão principal. O [changelog](CHANGELOG.md) diz o que fazer em cada caso.
+As tabelas acima valem para os dois idiomas. Dentro de uma versão principal, os nomes e formatos delas só ganham acréscimos: uma mudança que os quebraria mantém a forma antiga funcionando ou espera a próxima versão principal. Eles são os mesmos desde a 0.3.0. O [changelog](CHANGELOG.md) diz o que fazer em cada caso.
 
 - **Pedidos ao agente:** os nomes em inglês e em português.
 - **Comando:** os subcomandos, o formato da saída padrão, as variáveis de ambiente e o código de saída: 0 no sucesso, 1 em qualquer erro, 64 para comando desconhecido e 128 mais o número do sinal quando um sinal o encerra. Avisos e erros vão para a saída de erro.
