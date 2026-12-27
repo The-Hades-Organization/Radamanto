@@ -15,6 +15,7 @@ This file is for working on this repository. To use the skill on a project, read
 | `scripts/rhadamanthys.mts` | Downloads the indexed skills, checks them and compares them with upstream |
 | `scripts/rhadamanthys.test.mts` | Its tests, against a local upstream |
 | `scripts/check.mts` | Checks the index, version, the states and commands in `COMPATIBILITY.md`, links, translations and artwork |
+| `evals/` | Projects with planted flaws, their answer keys and a scorer, to measure the skill. **Vulnerable on purpose**: see its README |
 | `assets/` | Icon, banners and social preview |
 
 ## Conventions
@@ -31,4 +32,4 @@ This file is for working on this repository. To use the skill on a project, read
 
 To release, in one pull request: change `version` in `scripts/rhadamanthys.mts` and the tag in the install command of both READMEs, and turn `Unreleased` in `CHANGELOG.md` into a dated version that says what a person who updates has to do. `check.mts` compares the three. A candidate (`X.Y.Z-rc.N`) leaves the install command at the last stable version, and its GitHub release is a prerelease. After the merge, tag that commit of `main` as `vX.Y.Z` once its CI is green.
 
-Run `node --test scripts/rhadamanthys.test.mts` and `node scripts/check.mts` before opening a pull request.
+Run `node --test scripts/rhadamanthys.test.mts`, `node --test evals/evals.test.mts` and `node scripts/check.mts` before opening a pull request.

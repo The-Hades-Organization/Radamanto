@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- [evals/](evals/README.md): three small projects with planted flaws and decoys, their answer keys and a scorer, to measure what an agent finds with a version of the skill. CI checks the projects and the scorer, without calling a model.
+
 ### Changed
 
 - Both READMEs link to the website at its new address, rhadamanthys-hades.vercel.app.
