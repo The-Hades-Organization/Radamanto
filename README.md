@@ -16,7 +16,7 @@ Two rules hold it together. A finding counts only with proof, and a fix counts o
 [Website](https://radamanto-hades.vercel.app) · [The skill](SKILL.md) · [Stacks](references/stacks.md) · [Exploitation](references/exploitation.md) · [Report template](references/report.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 > [!NOTE]
-> Radamanto is pre-1.0. The cycle was run end to end on two small test projects, one in Rust and one in Perl. On a large Rust project it has now been run through the exploit phase; writing fixes and attacking again at that size are still only partly tested. It has not been tried with CodeQL or Strix. The scripts are tested on Linux only, not on macOS. The instructions were revised after each run.
+> Radamanto is pre-1.0. The cycle was run end to end on two small test projects, one in Rust and one in Perl. On a large Rust project it was run in analysis-only mode, so fixing and attacking again are untested at that size. It has not been tried with CodeQL or Strix. The scripts are tested on Linux only, not on macOS. The instructions were revised after each run.
 
 ## Install
 

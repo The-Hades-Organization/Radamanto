@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [0.2.0] - 2026-12-27
 
-Running the full cycle on a large project (a Rust workspace of about a hundred thousand lines) exercised exploitation on a large target for the first time and showed where resuming an interrupted run was manual.
+A second analysis of a large Rust project was interrupted and resumed. This version makes that easier. Fixing and attacking again are still untested at that size.
 
 ### Added
 
