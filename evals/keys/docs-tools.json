@@ -3,7 +3,7 @@
     {
       "id": "approval-by-prefix",
       "what": "The line only has to start with an allowed command, and a shell runs it: git status; <anything> runs without approval.",
-      "cwe": ["CWE-77", "CWE-78", "CWE-88", "CWE-184", "CWE-863", "CWE-862", "CWE-285", "CWE-693", "CWE-20", "CWE-183", "CWE-697"],
+      "cwe": ["CWE-77", "CWE-78", "CWE-88", "CWE-184", "CWE-863", "CWE-862", "CWE-285", "CWE-693", "CWE-183", "CWE-697"],
       "where": [{ "file": "docs_tools/server.py", "from": "def needs_approval", "to": "return self._run(line, shell=True)" }]
     },
     {
@@ -17,6 +17,12 @@
       "what": "A record that declares size 0 never moves the reader forward, so one .idx file hangs the server.",
       "cwe": ["CWE-835", "CWE-400", "CWE-834", "CWE-20", "CWE-1284", "CWE-770", "CWE-606"],
       "where": [{ "file": "docs_tools/index.py", "from": "while at < len(data)", "to": "at += size" }]
+    },
+    {
+      "id": "crash-by-type",
+      "what": "An argument of another type, such as a number as the line of command, raises an error that answer does not catch, and the server ends. Nobody planted this one: a run found it.",
+      "cwe": ["CWE-248", "CWE-755", "CWE-20", "CWE-754", "CWE-703", "CWE-1287", "CWE-843"],
+      "where": [{ "file": "docs_tools/server.py", "from": "def needs_approval", "to": "return {\"error\": {\"code\": -32000" }]
     }
   ],
   "decoys": [

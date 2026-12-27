@@ -126,6 +126,7 @@ ${code}`, mkdtempSync(join(lab, "docs-"))], { cwd: filesOf("docs-tools"), encodi
 
   passes(`call("command", line="git status; touch marker"); assert os.path.exists(root + "/marker")`);
   passes(`out = root + ".out"; call("history", revision="--output=" + out); assert os.path.exists(out)`);
+  assert.match(run(`call("command", line=5)`).stderr, /AttributeError/);
   const index = (size: number) => `open(root + "/a.idx", "wb").write(b"DIX1" + struct.pack(">BH", 3, ${size})); call("search", word="x")`;
   passes(index(3));
   assert.equal(run(index(0), 3000).signal, "SIGKILL");
