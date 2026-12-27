@@ -21,6 +21,7 @@ Talk to the user and write the report in the user's language. Arguments also wor
 | Review a PR, branch or diff | 1, 2 (the change only), 3, 4, 8; fix if asked |
 | Known finding: confirm | 1, 3, 4, 8 |
 | Known finding: fix | 1, 3 to 8 |
+| A new version of a project audited before | 6 against the new version, 7 on what changed, 8 |
 | Dependencies, CI, threats, or vetting a skill | the matching index row, then 8 |
 
 ## Using an indexed skill
@@ -87,13 +88,23 @@ Commit, push, issue and PR only when the user asks. A finding without a fix does
 
 ## The cycle
 
-Keep everything in `${XDG_STATE_HOME:-~/.local/state}/radamanto/<project>/<YYYY-MM-DD-HHMM>/`, outside the repository; `<project>` is the name of the repository's root folder, and a label may follow the time (`2026-12-27-0118-v2`). To resume an interrupted run instead of starting a new one, `<this skill's folder>/scripts/radamanto runs [<project>]` lists past run folders, newest first. Keep a `findings.md` there with the id (`R-01`, `R-02`…), state and evidence of each candidate. States: `candidate`, `confirmed`, `fixed`, `awaiting decision` (confirmed, and the fix depends on the owner), `dismissed`, `unverified`.
+Keep everything in `${XDG_STATE_HOME:-~/.local/state}/radamanto/<project>/<YYYY-MM-DD-HHMM>/`, outside the repository; `<project>` is the name of the repository's root folder, and a label may follow the time (`2026-12-27-0118-v2`). To resume an interrupted run instead of starting a new one, `<this skill's folder>/scripts/radamanto runs [<project>]` lists past run folders, newest first. Keep a `findings.md` there with the id (`R-01`, `R-02`…), state and evidence of each candidate. States:
+
+- `candidate`: not decided yet; none is left at the end.
+- `confirmed`: a proof passed.
+- `fixed`: confirmed, and the same proof now fails.
+- `awaiting decision`: confirmed, and the fix depends on the owner.
+- `latent`: the weakness is in the code, and after real attempts you found no path that lets an attacker reach it.
+- `dismissed`: something protects it, or it is not a weakness.
+- `unverified`: could not be decided, with the obstacle.
+
+Keep a `target.md` there too, with what it takes to prepare the target again: the source and the commit, each downloaded file with its address and checksum, the commands that build or generate what the proofs use, and the path of the user's working tree when the fixes are there. Update it as you go: whoever resumes the run may find the copies deleted.
 
 ### 1. Recon
 
 If the request leaves open what to analyze, whether you may change the code, or where it runs, ask now: up to three questions in one message, each with the default you recommend. What the repository can answer, look up instead.
 
-Read [references/stacks.md](references/stacks.md) and identify every stack from the manifests, including those in subfolders. Run the build and tests for a baseline (in a workspace too big for your time or disk, the packages the attacks will touch; record which), and note what they create in the repository so you can remove it at the end. List the entry points for untrusted data, the assets and the trust boundaries.
+Read [references/stacks.md](references/stacks.md) and identify every stack from the manifests, including those in subfolders. Run the build and tests for a baseline (in a workspace too big for your time or disk, the packages the attacks will touch; record which; if the target cannot be built here at all, see "Without a build" in [references/exploitation.md](references/exploitation.md)), and note what they create in the repository so you can remove it at the end. List the entry points for untrusted data, the assets and the trust boundaries.
 
 **Done when:** each stack has a chosen tool or a recorded gap, each entry point is listed, and the test result before any change is recorded.
 
@@ -107,13 +118,15 @@ Combine three sources: reading the code from each entry point to the sensitive p
 
 For each candidate, use `fp-check`: trace the data from source to destination and look for the check that would defeat it. Merge candidates with the same root cause: if fixing one leaves the other standing, they are two findings. When you have subagents, the reviewer is not the one who found it.
 
-**Done when:** each candidate is `dismissed` with a reason, or moves to phase 4 with the full attack path.
+A real weakness without an attack path, such as a variant of a confirmed finding that nothing hostile reaches, is not dismissed: it goes to phase 4 to look for the path.
+
+**Done when:** each candidate is `dismissed` with a reason, or moves to phase 4 with the full attack path or with the piece of it that is missing.
 
 ### 4. Exploit
 
 Read [references/exploitation.md](references/exploitation.md). Write a **proof**: a test or script that runs the attack against the local copy and checks the effect. Try to prove every candidate that came out of phase 3: severity sets the order, never whether to try.
 
-**Done when:** each candidate has a proof that really passed, control included, with command and output saved (`confirmed`); or is `dismissed` with the protection that stopped it; or is `unverified` with the concrete obstacle: what is missing, and what you tried in order to supply it within the limits.
+**Done when:** each candidate has a proof that really passed, control included, with command and output saved (`confirmed`); or is `dismissed` with the protection that stopped it; or is `latent` with each path that was tried; or is `unverified` with the concrete obstacle: what is missing, whether it is the environment, the operating system or a build, and what you tried in order to supply it within the limits.
 
 ### 5. Fix
 
@@ -121,13 +134,17 @@ Start with the most severe finding. Fix the root cause at the point every path g
 
 Refusing input that only serves the attack is part of the fix: do it and state it in the report. When the fix removes a legitimate use, changes a data format or breaks clients, ask the user first, with the options and your recommendation. Without an answer, mark it `awaiting decision` and go on with the others.
 
-**Done when:** each `confirmed` became `fixed`, with a regression test, or `awaiting decision`, with the options written down.
+Fix a `latent` weakness when it shares the cause of a confirmed one and the same change covers it. Otherwise, recommend the fix in the report.
+
+**Done when:** each `confirmed` became `fixed`, with a regression test, or `awaiting decision`, with the options written down. Without a build, it stays `confirmed`, with the recommended fix.
 
 ### 6. Attack again
 
 For each `fixed`, repeat the original proof, unchanged, against a fresh copy of the working tree: now it must fail, for the right reason. Then try to get around the fix with the variations in `references/exploitation.md`. Run the whole suite and compare it with the baseline. When you have subagents, the attacker is not the one who wrote the fix.
 
-**Done when:** for each `fixed`, the original proof fails, the variations fail, the regression test passes, and no test that used to pass broke. A bypass that works sends the finding back to phase 5.
+When the fix comes in a new version published by the project, repeat the proof of every finding that is not `dismissed`, and not only of those the release notes mention: a version may fix more, or less, than it says. The same proof must still pass on the old version, in the same environment, or a failure on the new one means nothing.
+
+**Done when:** for each `fixed`, the original proof fails, the variations fail, the regression test passes, and no test that used to pass broke. What could not run, such as the suite of a published version you cannot build, is named in the report. A bypass that works sends the finding back to phase 5.
 
 ### 7. Look for new gaps
 

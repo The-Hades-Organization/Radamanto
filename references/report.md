@@ -8,7 +8,7 @@ The reader owns the project and did not follow the run. Write in the user's lang
 - **Date and commit analyzed:** <date>, `<sha>`
 - **Scope:** <what was asked>
 - **Stacks:** <list>
-- **Result:** <n> confirmed (<n> fixed, <n> awaiting decision), <n> unverified, <n> dismissed
+- **Result:** <n> confirmed (<n> fixed, <n> awaiting decision), <n> latent, <n> unverified, <n> dismissed
 
 <Two or three paragraphs: the main risk, what changed, and what the owner has to decide or do.>
 
@@ -40,9 +40,13 @@ The reader owns the project and did not follow the run. Write in the user's lang
 
 **Remaining risk.** <What still depends on configuration, deployment or a decision.>
 
+## Latent
+
+<For each one: the weakness, the location, the paths tried, what would make it reachable, and the recommended fix. It has no severity.>
+
 ## Unverified
 
-<For each one: the suspicion, the estimated severity, the location, what was tried, what is missing to decide, and the recommended fix.>
+<For each one: the suspicion, the estimated severity, the location, what was tried, what is missing to decide (environment, operating system or build), and the recommended fix.>
 
 ## Dismissed
 
