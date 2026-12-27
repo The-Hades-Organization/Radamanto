@@ -13,7 +13,7 @@ A Rhadamanthys é uma skill de segurança para agentes de código. Ela leva um r
 
 Duas regras sustentam tudo. Um achado só vale com prova, e uma correção só vale quando o mesmo ataque, repetido, falha.
 
-[Site](https://radamanto-hades.vercel.app/pt-br/) · [A skill](SKILL.md) · [Stacks](references/stacks.md) · [Exploração](references/exploitation.md) · [Modelo de relatório](references/report.pt-BR.md) · [Compatibilidade](COMPATIBILITY.md#compatibilidade) · [Changelog](CHANGELOG.md) · [Como contribuir](CONTRIBUTING.md#contribuindo-com-a-rhadamanthys)
+[Site](https://rhadamanthys-hades.vercel.app/pt-br/) · [A skill](SKILL.md) · [Stacks](references/stacks.md) · [Exploração](references/exploitation.md) · [Modelo de relatório](references/report.pt-BR.md) · [Compatibilidade](COMPATIBILITY.md#compatibilidade) · [Changelog](CHANGELOG.md) · [Como contribuir](CONTRIBUTING.md#contribuindo-com-a-rhadamanthys)
 
 > [!NOTE]
 > Os comandos, formatos e estados do [COMPATIBILITY.md](COMPATIBILITY.md#compatibilidade) continuam compatíveis até a próxima versão principal. Onde a Rhadamanthys já foi usada:
