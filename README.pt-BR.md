@@ -92,9 +92,9 @@ Você também pode pedir com as suas palavras, em português ou inglês. O relat
 | Fase | O que sai dela |
 |---|---|
 | 1. Reconhecer | Stacks, pontos de entrada, fronteiras de confiança e o resultado dos testes antes de qualquer mudança |
-| 2. Buscar | Candidatos vindos da leitura do código, da análise estática e das dependências |
+| 2. Buscar | Candidatos vindos da leitura do código, da análise estática, das dependências, de segredos no histórico do git e, em parsers, de fuzzing |
 | 3. Revisar | Falsos positivos descartados, cada um com o motivo |
-| 4. Explorar | Um script que prova cada achado contra uma cópia local |
+| 4. Explorar | Um script que prova cada achado contra uma cópia local, e os ataques que juntam falhas pequenas |
 | 5. Corrigir | A causa raiz corrigida, com um teste de regressão que falha no código antigo |
 | 6. Atacar de novo | O ataque original repetido, e tentativas de contornar a correção |
 | 7. Novas brechas | A mesma falha procurada no resto do código, e a própria correção revisada |
@@ -102,11 +102,11 @@ Você também pode pedir com as suas palavras, em português ou inglês. O relat
 
 O relatório e as provas ficam em `~/.local/state/rhadamanthys/`, fora do repositório analisado. Para retomar uma execução interrompida, peça ao agente para continuar; o `scripts/rhadamanthys runs <projeto>` mostra as pastas, da mais recente para a mais antiga.
 
-O agente pergunta antes de atacar algo que não seja uma cópia local, enviar código para fora da máquina, rodar algo pago ou instalar ferramentas no sistema. Ele só faz commit quando você pede.
+O agente pergunta antes de atacar algo que não seja uma cópia local, enviar código para fora da máquina, rodar algo pago ou instalar ferramentas no sistema. Ele só faz commit quando você pede. Avisos a mantenedores, advisories e pedidos de CVE saem como rascunho, e quem envia é você.
 
 ## Qualquer stack
 
-O [references/stacks.md](references/stacks.md) liga as stacks comuns às ferramentas de auditoria, análise estática e fuzzing. Para uma stack fora da tabela, ele dá um método que parte dos pontos sensíveis da linguagem. O projeto de teste em Perl era um desses casos.
+O [references/stacks.md](references/stacks.md) liga as stacks comuns às ferramentas de auditoria, análise estática e fuzzing. Para uma stack fora da tabela, ele dá um método que parte dos pontos sensíveis da linguagem. O projeto de teste em Perl era um desses casos. A mesma página diz em quais assuntos se aprofundar, conforme o que o projeto tem: modelo de linguagem, sessões, aplicativo de celular, configuração de nuvem.
 
 ## Skills indexadas
 

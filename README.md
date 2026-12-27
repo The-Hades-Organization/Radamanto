@@ -92,9 +92,9 @@ You can also ask in your own words, in English or Portuguese. The report comes i
 | Phase | What comes out of it |
 |---|---|
 | 1. Recon | Stacks, entry points, trust boundaries, and the test results before any change |
-| 2. Hunt | Candidates from reading the code, static analysis and dependencies |
+| 2. Hunt | Candidates from reading the code, static analysis, dependencies, secrets in the git history and, for parsers, fuzzing |
 | 3. Review | False positives dismissed, each with its reason |
-| 4. Exploit | A script that proves each finding against a local copy |
+| 4. Exploit | A script that proves each finding against a local copy, and the attacks that join small flaws |
 | 5. Fix | The root cause fixed, with a regression test that fails on the old code |
 | 6. Attack again | The original attack repeated, and attempts to get around the fix |
 | 7. New gaps | The same flaw searched for elsewhere, and the fix itself reviewed |
@@ -102,11 +102,11 @@ You can also ask in your own words, in English or Portuguese. The report comes i
 
 The report and the proofs go to `~/.local/state/rhadamanthys/`, outside the repository under analysis. To resume a run that was interrupted, ask the agent to continue it; `scripts/rhadamanthys runs <project>` shows the folders, newest first.
 
-The agent asks before attacking anything that is not a local copy, sending code off the machine, running something paid, or installing tools on the system. It commits only when you ask.
+The agent asks before attacking anything that is not a local copy, sending code off the machine, running something paid, or installing tools on the system. It commits only when you ask. Reports to maintainers, advisories and CVE requests come out as drafts, and you send them.
 
 ## Any stack
 
-[references/stacks.md](references/stacks.md) maps common stacks to their audit, static analysis and fuzzing tools. For a stack outside the table, it gives a method that starts from the language's sensitive points. The Perl test project was one of those.
+[references/stacks.md](references/stacks.md) maps common stacks to their audit, static analysis and fuzzing tools. For a stack outside the table, it gives a method that starts from the language's sensitive points. The Perl test project was one of those. The same page says which subjects to go deeper into, from what the project has: a language model, sessions, a mobile app, cloud configuration.
 
 ## Indexed skills
 

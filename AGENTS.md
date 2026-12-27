@@ -7,7 +7,7 @@ This file is for working on this repository. To use the skill on a project, read
 | Path | What is there |
 |---|---|
 | `SKILL.md` | The cycle, the index table and the limits. The source of truth for the method |
-| `references/` | Material a phase opens when it needs it: stacks, large repositories, exploitation, report templates |
+| `references/` | Material a phase opens when it needs it: stacks, large repositories, secrets, fuzzing, exploitation, real environments, disclosure, report templates |
 | `COMPATIBILITY.md` | The names and formats people can rely on. Read it before changing one |
 | `skills.json` | Source, pinned commit, license, path and `tree` (the git hash of the folder) of each indexed skill; `entry` names the file to read when it is not `SKILL.md` |
 | `scripts/rhadamanthys` | The command: checks the Node version and loads `rhadamanthys.mts`. Plain JavaScript, so an old Node can read it |

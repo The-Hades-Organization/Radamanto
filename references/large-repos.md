@@ -15,7 +15,7 @@ Build the list from both ends: from the route tables, commands, message handlers
 
 ## Read in this order (phase 2)
 
-Run the static analysis and the dependency audit over the whole repository first, and file each hit under its slice as a hint. If a tool is missing, get it into the run folder now (`uvx`, `npx` or the official binary), or record the gap and move on. Then read what the last run left uncovered, if there was one, and go on by group:
+Run the static analysis and the dependency audit over the whole repository first, and file each hit under its slice as a hint, to be looked at after your own reading of that slice. If a tool is missing, get it into the run folder now (`uvx`, `npx` or the official binary), or record the gap and move on. Then read what the last run left uncovered, if there was one, and go on by group:
 
 1. what someone without credentials reaches;
 2. the shared code, because a flaw there reaches every slice;
@@ -24,7 +24,7 @@ Run the static analysis and the dependency audit over the whole repository first
 5. what runs without a request: startup, migrations, jobs, and what they do to access that was revoked;
 6. the rest.
 
-At the end of each slice, before opening the next, write its candidates to `findings.md` and its status to `coverage.md`: `followed`, `partial` or `not covered`. `followed` means you read every line on the path from the entry point to the sensitive points, checks and error branches included; any file of the slice left unread makes it `partial`, with that file in the Gap column. A slice seen only by a tool is `not covered`. If your context is cut, those two files are where you resume.
+For each slice, read first and save your own candidates in `findings.md`, as phase 2 says; only then use the hints, the guides and the proofs on it. At the end of the slice, before opening the next, write its status to `coverage.md`: `followed`, `partial` or `not covered`. `followed` means you read every line on the path from the entry point to the sensitive points, checks and error branches included; any file of the slice left unread makes it `partial`, with that file in the Gap column. A slice seen only by a tool is `not covered`. If your context is cut, those two files are where you resume.
 
 At the end of each group, take its candidates through phases 3 and 4 while the code is fresh, then go to the next group.
 

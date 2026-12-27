@@ -8,7 +8,7 @@ The reader owns the project and did not follow the run. Write in the user's lang
 - **Date and commit analyzed:** <date>, `<sha>`
 - **Scope:** <what was asked>
 - **Stacks:** <list>
-- **Result:** <n> confirmed (<n> fixed, <n> awaiting decision), <n> latent, <n> unverified, <n> dismissed
+- **Result:** <n> confirmed (<n> fixed, <n> awaiting decision, <n> accepted), <n> latent, <n> unverified, <n> dismissed
 
 <Two or three paragraphs: the main risk, what changed, and what the owner has to decide or do.>
 
@@ -20,6 +20,7 @@ The reader owns the project and did not follow the run. Write in the user's lang
 - **Severity:** <critical, high, medium or low>, because <who can attack and what they gain>. <Add "(estimated)" here and in the table while the finding is not confirmed>
 - **Class:** <CWE-NNN>
 - **Location:** `file:line`
+- **Chain:** <only for a chain: the ids of its links, in order>
 - **State:** <state>
 
 **Cause.** <Root cause: the wrong assumption in the code and the data's path to the sensitive point, with the relevant excerpt.>
@@ -40,6 +41,8 @@ The reader owns the project and did not follow the run. Write in the user's lang
 
 **Remaining risk.** <What still depends on configuration, deployment or a decision.>
 
+**Decision.** <Only for `accepted`: who decided to leave it, when, why, and what would reopen it.>
+
 ## Latent
 
 <For each one: the weakness, the location, the paths tried, what would make it reachable, and the recommended fix or the change that already covers it. It has no severity.>
@@ -56,6 +59,7 @@ The reader owns the project and did not follow the run. Write in the user's lang
 
 | Area or stack | How it was examined | Gap |
 |---|---|---|
+| Secrets, files and history | <tool and version, or by hand> | |
 
 <For each gap: what stopped it, and in how many runs in a row it has been open. The next run starts with these.>
 
@@ -63,7 +67,7 @@ The reader owns the project and did not follow the run. Write in the user's lang
 
 ## Next steps
 
-<The owner's actions, by priority: rotate an exposed secret, update the deployment, settle what is pending.>
+<The owner's actions, by priority: rotate an exposed secret, update the deployment, settle what is pending, send or publish a disclosure draft.>
 ````
 
 Severity reflects the real reach and impact in this project: critical is compromise without authentication, or of all the data; high is access to other people's data or actions; medium needs an unusual condition or has a limited effect; low has little effect on its own.

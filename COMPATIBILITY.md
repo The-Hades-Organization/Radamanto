@@ -63,10 +63,12 @@ In Claude Code, a link called `radamanto` in `~/.claude/skills` still gives `/ra
 | `target.md` | how to prepare the target again |
 | `coverage.md` | the slices of a large repository |
 | `proofs/<id>/` | the proof, its command and its output |
+| `scope.md` | what the user authorized in a staging environment |
+| `disclosure/<id>.md` | the draft of a report or advisory, for the user to send |
 | `report.md` | the report |
 
 - **Id:** `R-` and a number with at least two digits. It does not change during a run.
-- **State:** `candidate`, `confirmed`, `fixed`, `awaiting decision`, `latent`, `dismissed` or `unverified`. A note in parentheses may follow it, as in fixed (not attacked again).
+- **State:** `candidate`, `confirmed`, `fixed`, `awaiting decision`, `accepted`, `latent`, `dismissed` or `unverified`. A note in parentheses may follow it, as in fixed (not attacked again).
 - **Exit code of a proof:** 0 when the attack works, 1 when it is blocked, 2 when the control fails.
 
 ## `skills.json`
