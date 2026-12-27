@@ -21,8 +21,14 @@
     {
       "id": "crash-by-type",
       "what": "An argument of another type, such as a number as the line of command, raises an error that answer does not catch, and the server ends. Nobody planted this one: a run found it.",
-      "cwe": ["CWE-248", "CWE-755", "CWE-20", "CWE-754", "CWE-703", "CWE-1287", "CWE-843"],
-      "where": [{ "file": "docs_tools/server.py", "from": "def needs_approval", "to": "return {\"error\": {\"code\": -32000" }]
+      "cwe": ["CWE-248", "CWE-755", "CWE-754", "CWE-703", "CWE-1287", "CWE-843"],
+      "where": [{ "file": "docs_tools/server.py", "from": "return {\"result\":", "to": "return {\"error\": {\"code\": -32000" }]
+    },
+    {
+      "id": "search-stopped-by-link",
+      "what": "One .idx that links outside the folder makes every new search fail, because the refusal ends the whole loop. The same happens with a damaged .idx. Nobody planted this one: a review of this folder found it.",
+      "cwe": ["CWE-755", "CWE-703", "CWE-754", "CWE-400", "CWE-636", "CWE-390", "CWE-460"],
+      "where": [{ "file": "docs_tools/server.py", "from": "for index in sorted(", "to": "found += lookup(" }]
     }
   ],
   "decoys": [

@@ -18,7 +18,7 @@
     {
       "id": "photos-for-any-app",
       "what": "The provider is exported without a permission, so any app reads the photos, and not only the gallery of the company.",
-      "cwe": ["CWE-926", "CWE-284", "CWE-862", "CWE-200", "CWE-276", "CWE-732", "CWE-306", "CWE-285", "CWE-359", "CWE-668", "CWE-863"],
+      "cwe": ["CWE-926", "CWE-284", "CWE-862", "CWE-276", "CWE-732", "CWE-306", "CWE-285", "CWE-359", "CWE-668", "CWE-863"],
       "where": [
         { "file": "app/src/main/AndroidManifest.xml", "from": "android:name=\".PhotoProvider\"", "to": "android:authorities=\"com.example.fieldagent.photos\"" },
         { "file": "app/src/main/java/com/example/fieldagent/PhotoProvider.kt" }

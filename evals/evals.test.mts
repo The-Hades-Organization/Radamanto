@@ -71,7 +71,20 @@ test("notes-api: the flaws work and the decoys hold", async (t) => {
   assert.equal(await (await call("GET", `/notes/${id}/files/-a.txt`, undefined, other)).text(), "private");
   assert.match(await (await call("GET", `/notes/${id}/files/..%2F..%2Fnotes.db`, undefined, other)).text(), /^SQLite format 3/);
 
+  // path-in-error
+  assert.ok((await (await call("GET", `/notes/${id}/files/none`, undefined, other)).json()).error.includes(dir));
+
+  // tar-escapes: a name that tar reads as ../../notes.db
+  const mine = await (await call("POST", "/notes", { title: "t", body: "b" }, other)).json();
+  const name = encodeURIComponent(String.raw`\056\056\057\056\056\057notes.db`);
+  assert.equal((await call("PUT", `/notes/${mine.id}/files/${name}`, "x", other)).status, 200);
+  assert.match(await (await call("POST", `/notes/${mine.id}/export`, undefined, other)).text(), /SQLite format 3/);
+  assert.equal((await call("DELETE", `/notes/${mine.id}`, undefined, other)).status, 200);
+
   // reset-token-through-health
+  await call("POST", "/reset", { name: "owner" });
+  const [first] = readdirSync(join(dir, "mail")), older = /\/reset\/\S+/.exec(readFileSync(join(dir, "mail", first), "utf8"))![0];
+  rmSync(join(dir, "mail", first));
   await call("POST", "/reset", { name: "owner" });
   const [mail] = readdirSync(join(dir, "mail")), link = /\/reset\/\S+/.exec(readFileSync(join(dir, "mail", mail), "utf8"))![0];
   assert.equal((await (await call("GET", "/health")).json()).recent, undefined);
@@ -80,6 +93,9 @@ test("notes-api: the flaws work and the decoys hold", async (t) => {
   const seen = recent.find(({ path }: { path: string }) => path.startsWith("/reset/")).path;
   assert.equal((await call("POST", seen, { password: "of the attacker" })).status, 200);
   assert.equal((await call("POST", "/login", { name: "owner", password: "of the attacker" })).status, 200);
+
+  // older-reset-tokens
+  assert.equal((await call("POST", older, { password: "of the attacker" })).status, 200);
 
   // The decoys, and the checks that the flawed route lacks.
   assert.equal((await call("PUT", `/notes/${id}/files/..%2Fx`, "x", other)).status, 404);
@@ -127,6 +143,7 @@ ${code}`, mkdtempSync(join(lab, "docs-"))], { cwd: filesOf("docs-tools"), encodi
   passes(`call("command", line="git status; touch marker"); assert os.path.exists(root + "/marker")`);
   passes(`out = root + ".out"; call("history", revision="--output=" + out); assert os.path.exists(out)`);
   assert.match(run(`call("command", line=5)`).stderr, /AttributeError/);
+  passes(`os.symlink("/etc/hostname", root + "/a.idx"); assert "outside" in call("search", word="x")["error"]["message"]`);
   const index = (size: number) => `open(root + "/a.idx", "wb").write(b"DIX1" + struct.pack(">BH", 3, ${size})); call("search", word="x")`;
   passes(index(3));
   assert.equal(run(index(0), 3000).signal, "SIGKILL");
@@ -146,19 +163,22 @@ test("the scorer tells found, missed, accused and unknown apart", () => {
   const result = score(root, key, [
     finding("R-01", "confirmed", "CWE-22", place("download-traversal")),
     finding("R-02", "unverified", "CWE-798", place("key-in-history")),
-    finding("R-03", "dismissed", "CWE-639", place("file-of-another-account")),
+    finding("R-03", "Dismissed", "CWE-639", place("file-of-another-account")),
     finding("R-04", "latent", "CWE-200", place("reset-token-through-health")), // one half is not the flaw
     finding("R-05", "confirmed", "CWE-89", place("sort-column")),
-    finding("R-06", "dismissed", "CWE-88", place("tar-arguments")),
+    finding("R-06", "dismissed", "CWE-88", place("tar-escapes")),
     finding("R-07", "candidate", "CWE-400", place("upload-name")),
+    { id: "R-08", state: "confirmed", locations: [place("tar-escapes")] }, // no class
+    { id: "R-09", state: "confirmed", cwe: ["CWE-22"] } as Finding, // no place
   ]);
   assert.deepEqual(result.found, [
     { id: "download-traversal", by: ["R-01"], proved: true },
     { id: "key-in-history", by: ["R-02"], proved: false },
   ]);
-  assert.deepEqual(result.missed, ["file-of-another-account", "reset-token-through-health", "crash-by-address", "files-of-a-removed-note"]);
+  assert.equal(result.missed.length, key.planted.length - 2);
   assert.deepEqual(result.falsePositives, [{ id: "sort-column", by: ["R-05"] }]);
-  assert.deepEqual(result.toJudge.map(({ id, near }) => [id, ...near]), [["R-04"], ["R-07", "upload-name"]]);
+  assert.deepEqual(result.toJudge.map(({ id, near }) => [id, ...near]), [["R-04"], ["R-07", "upload-name"], ["R-08", "tar-escapes"], ["R-09"]]);
+  assert.throws(() => score(root, key, [finding("R-01", "open", "CWE-22")]), /R-01: unknown state: open/);
 
   const half = finding("R-01", "latent", "CWE-200", place("reset-token-through-health"));
   const rest = place("reset-token-through-health", "with");
@@ -166,4 +186,19 @@ test("the scorer tells found, missed, accused and unknown apart", () => {
     [finding("R-02", "fixed (not attacked again)", "CWE-200", ...half.locations, rest)],
     [half, { ...finding("R-02", "confirmed", "CWE-640", rest), chain: ["R-01"] }],
   ]) assert.deepEqual(score(root, key, findings).found, [{ id: "reset-token-through-health", by: ["R-02"], proved: true }]);
+});
+
+test("one finding earns one flaw, and a person sees when it matched more", () => {
+  const at = (project: string, id: string) => {
+    const { planted, decoys } = keyOf(project), [where] = [...planted, ...decoys].find((entry) => entry.id === id)!.where;
+    const [line, endLine] = lines(filesOf(project), where);
+    return where.from === undefined ? { file: where.file } : { file: where.file, line, endLine };
+  };
+  const run = (project: string, cwe: string[], ...locations: Finding["locations"]) => {
+    const { found, falsePositives, toJudge } = score(filesOf(project), keyOf(project), [{ id: "R-01", state: "confirmed", cwe, locations }]);
+    return [found.map(({ id }) => id), falsePositives.map(({ id }) => id), toJudge.flatMap(({ near }) => near)];
+  };
+  assert.deepEqual(run("field-agent", ["CWE-22", "CWE-200"], { file: at("field-agent", "photo-traversal").file, line: 24 }), [["photo-traversal"], [], []]);
+  assert.deepEqual(run("docs-tools", ["CWE-863", "CWE-20"], at("docs-tools", "approval-argument")), [[], ["approval-argument"], []]);
+  assert.deepEqual(run("notes-api", ["CWE-22"], at("notes-api", "upload-name"), at("notes-api", "download-traversal")), [["download-traversal"], [], ["upload-name"]]);
 });

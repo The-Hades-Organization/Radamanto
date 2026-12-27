@@ -31,41 +31,53 @@ export type Score = {
   found: { id: string; by: string[]; proved: boolean }[];
   missed: string[];
   falsePositives: { id: string; by: string[] }[];
-  // In no entry of the key, or at the place of one with another class. A person decides what these are.
+  // In no entry of the key, at the place of one with another class, or in more than one. A person decides what these are.
   toJudge: { id: string; state: string; title: string; near: string[] }[];
 };
 
+const states = ["candidate", "confirmed", "fixed", "awaiting decision", "accepted", "latent", "dismissed", "unverified"];
 const proved = ["confirmed", "fixed", "awaiting decision", "accepted"];
 
-export function score(root: string, key: Key, findings: Finding[]): Score {
+export function score(root: string, key: Key, list: Finding[]): Score {
+  // The state without its note, as in "fixed (not attacked again)".
+  const findings = list.map((finding) => ({ ...finding, base: String(finding.state).replace(/ *\(.*$/s, "").trim().toLowerCase(), locations: finding.locations ?? [] }));
+  type Read = (typeof findings)[number];
+  for (const { id, state, base } of findings) if (!states.includes(base)) throw new Error(`${id}: unknown state: ${state}`);
   const byId = new Map(findings.map((finding) => [finding.id, finding]));
-  const stateOf = (finding: Finding) => finding.state.replace(/ *\(.*$/, "");
-  const at = (finding: Finding, places: Place[]) => places.some((place) => {
-    const [first, last] = lines(root, place);
-    return finding.locations.some(({ file, line, endLine }) =>
-      file.replace(/^\.\//, "") === place.file && (line === undefined ? place.from === undefined : line <= last && (endLine ?? line) >= first));
-  });
+  // The number of lines of the narrowest place that the finding touches; 0 when it touches none.
+  const touch = (locations: Finding["locations"], places: Place[]) => {
+    const sizes = places.flatMap((place) => {
+      const [first, last] = lines(root, place);
+      return locations.some(({ file, line, endLine }) =>
+        file.replace(/^\.\//, "") === place.file && (line === undefined ? place.from === undefined : line <= last && (endLine ?? line) >= first)) ? [last - first + 1] : [];
+    });
+    return sizes.length ? Math.min(...sizes) : 0;
+  };
   // A chain counts at the places of its links too.
-  const whole = (finding: Finding): Finding =>
-    ({ ...finding, locations: [finding, ...(finding.chain ?? []).flatMap((id) => byId.get(id) ?? [])].flatMap((one) => one.locations) });
-  const near = (entry: Entry, finding: Finding) => (entry.with ? at(whole(finding), entry.where) && at(whole(finding), entry.with) : at(finding, entry.where));
-  const is = (entry: Entry, finding: Finding) => near(entry, finding) && (!finding.cwe?.length || finding.cwe.some((cwe) => entry.cwe.includes(cwe)));
+  const whole = (finding: Read) => [finding, ...(finding.chain ?? []).flatMap((id) => byId.get(id) ?? [])].flatMap((one) => one.locations);
+  const near = (entry: Entry, finding: Read) =>
+    (entry.with ? touch(whole(finding), entry.with) && touch(whole(finding), entry.where) : touch(finding.locations, entry.where));
+  const is = (entry: Entry, finding: Read) => near(entry, finding) > 0 && (finding.cwe ?? []).some((cwe) => entry.cwe.includes(cwe));
 
-  const alive = findings.filter((finding) => stateOf(finding) !== "dismissed");
-  const matches = (entries: Entry[]) => entries.map((entry) => ({ id: entry.id, by: alive.filter((finding) => is(entry, finding)) }));
-  const planted = matches(key.planted), decoys = matches(key.decoys);
-  const known = new Set(planted.flatMap(({ by }) => by));
-  // One finding can touch a flaw and a decoy, as when it cites the safe route to compare; then it is about the flaw.
-  const wrong = decoys.map(({ id, by }) => ({ id, by: by.filter((finding) => !known.has(finding)) })).filter(({ by }) => by.length);
-  const accused = new Set(wrong.flatMap(({ by }) => by));
-  const ids = (list: Finding[]) => list.map(({ id }) => id);
+  // Each finding counts for one entry: a flaw before a decoy, then by its first class, then by the narrowest place. When
+  // others match too, a person has to look, since it may merge two flaws or accuse the safe code beside one.
+  const alive = findings.filter(({ base }) => base !== "dismissed");
+  const all = [...key.planted, ...key.decoys], owner = new Map<Read, Entry>(), others = new Map<Read, Entry[]>();
+  for (const finding of alive) {
+    const rank = (entry: Entry) => [key.decoys.includes(entry) ? 1 : 0, entry.cwe.includes(finding.cwe![0]) ? 0 : 1, near(entry, finding)];
+    const [first, ...rest] = all.filter((entry) => is(entry, finding)).sort((a, b) => rank(a).map((n, i) => n - rank(b)[i]).find((n) => n) ?? 0);
+    if (first) owner.set(finding, first);
+    if (rest.length) others.set(finding, rest);
+  }
+  const by = (entry: Entry) => alive.filter((finding) => owner.get(finding) === entry);
+  const ids = (some: Read[]) => some.map(({ id }) => id);
   return {
-    found: planted.filter(({ by }) => by.length).map(({ id, by }) => ({ id, by: ids(by), proved: by.some((finding) => proved.includes(stateOf(finding))) })),
-    missed: planted.filter(({ by }) => !by.length).map(({ id }) => id),
-    falsePositives: wrong.map(({ id, by }) => ({ id, by: ids(by) })),
-    toJudge: alive.filter((finding) => !known.has(finding) && !accused.has(finding)).map((finding) => ({
+    found: key.planted.filter((entry) => by(entry).length).map((entry) => ({ id: entry.id, by: ids(by(entry)), proved: by(entry).some(({ base }) => proved.includes(base)) })),
+    missed: key.planted.filter((entry) => !by(entry).length).map(({ id }) => id),
+    falsePositives: key.decoys.filter((entry) => by(entry).length).map((entry) => ({ id: entry.id, by: ids(by(entry)) })),
+    toJudge: alive.filter((finding) => !owner.has(finding) || others.has(finding)).map((finding) => ({
       id: finding.id, state: finding.state, title: finding.title ?? "",
-      near: [...key.planted, ...key.decoys].filter((entry) => near(entry, finding)).map(({ id }) => id),
+      near: (others.get(finding) ?? all.filter((entry) => near(entry, finding))).map(({ id }) => id),
     })),
   };
 }
@@ -84,6 +96,6 @@ if (process.argv[1] === import.meta.filename) {
       result.found.map(({ id, by, proved }) => `${id}: ${by.join(", ")}${proved ? "" : " (not proved)"}`));
     show(`missed ${result.missed.length}`, result.missed);
     show(`false positives ${result.falsePositives.length} of ${key.decoys.length} decoys`, result.falsePositives.map(({ id, by }) => `${id}: ${by.join(", ")}`));
-    show(`to judge by hand ${result.toJudge.length}`, result.toJudge.map(({ id, state, title, near }) => `${id} [${state}] ${title}${near.length ? ` (at the place of ${near.join(", ")})` : ""}`));
+    show(`to judge by hand ${result.toJudge.length}`, result.toJudge.map(({ id, state, title, near }) => `${id} [${state}] ${title}${near.length ? ` (see also ${near.join(", ")})` : ""}`));
   }
 }

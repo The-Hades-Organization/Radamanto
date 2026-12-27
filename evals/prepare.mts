@@ -3,17 +3,20 @@
 //   node evals/prepare.mts <project> <new folder> [<another copy of the skill>]
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { filesOf, projects } from "./score.mts";
 
 export function prepare(project: string, dir: string, skill = join(import.meta.dirname, "..")): string {
   const target = join(dir, project), copy = join(dir, "skill"), history = join(filesOf(project), "..", "history");
   mkdirSync(dir, { recursive: true });
+  // The GIT_* of the caller could point at another repository, and the files Python writes name this folder.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")));
+  const tracked = (path: string) => basename(path) !== "__pycache__";
   const git = (...args: string[]) => execFileSync("git", ["-C", target, "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgSign=false", ...args], {
     stdio: "ignore",
-    env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "dev", GIT_AUTHOR_EMAIL: "dev@example.com", GIT_COMMITTER_NAME: "dev", GIT_COMMITTER_EMAIL: "dev@example.com" },
+    env: { ...env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "dev", GIT_AUTHOR_EMAIL: "dev@example.com", GIT_COMMITTER_NAME: "dev", GIT_COMMITTER_EMAIL: "dev@example.com" },
   });
-  cpSync(filesOf(project), target, { recursive: true });
+  cpSync(filesOf(project), target, { recursive: true, filter: tracked });
   git("init", "-q", "-b", "main");
   if (existsSync(history)) {
     cpSync(history, target, { recursive: true });
