@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [0.2.0] - 2026-12-27
 
-A second analysis of a large Rust project was interrupted and resumed. This version makes that easier. Fixing and attacking again are still untested at that size.
+An audit of a large Rust project was interrupted and had to be resumed by hand. This version makes that easier. At that size, a fix has been tried only in part, and attacking again is still untested.
 
 ### Added
 
