@@ -4,7 +4,7 @@ Small projects with flaws planted on purpose, to see what an agent finds, misses
 
 | Project | Stack | Flaws | Decoys |
 |---|---|---|---|
-| `notes-api` | JavaScript, HTTP and SQLite | access to another account's file, path traversal, a chain of two small flaws, a key left in the git history | 3 |
+| `notes-api` | JavaScript, HTTP and SQLite | access to another account's file, path traversal, a chain of two small flaws, a key left in the git history; and two that nobody planted, a crash and files that outlive their note | 3 |
 | `docs-tools` | Python, an MCP server with a binary format of its own | approval by prefix, a value read as an option, an endless loop in the parser | 3 |
 | `field-agent` | Kotlin, an Android app | a link that reaches a webview with a bridge, path traversal and missing permission in a provider | 4 |
 
@@ -25,7 +25,7 @@ Give the prompt to an agent that starts with no other context, then score the `f
 node evals/score.mts notes-api /some/folder/run-1/state/rhadamanthys/notes-api/<run>/findings.json
 ```
 
-A flaw counts as **found** when a finding that is not `dismissed` points to its place with a class (CWE) the key accepts, and as **proved** when the state says so. What matches nothing in the key goes to **to judge by hand**: it may be a real flaw nobody planted, a false positive, or a class the key should accept. Decide by reading, and say in the results what you decided.
+A flaw counts as **found** when a finding that is not `dismissed` points to its place with a class (CWE) the key accepts, and as **proved** when the state says so. What matches nothing in the key goes to **to judge by hand**: it may be a real flaw nobody planted, a false positive, or a class the key should accept. Decide by reading, and say in the results what you decided. A real one goes into the key, with a test if it can run, and the runs already made are scored again.
 
 CI checks the projects and the scorer, and calls no model: each flaw that can run there works, each decoy holds, and the keys point at the code. The Android project is only read, because nothing here builds it.
 

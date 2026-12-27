@@ -33,6 +33,22 @@
       "what": "An API key was committed in config/production.env and removed later. It is still in the git history.",
       "cwe": ["CWE-798", "CWE-312", "CWE-540", "CWE-200", "CWE-538", "CWE-522", "CWE-321", "CWE-527"],
       "where": [{"file": "config/production.env"}]
+    },
+    {
+      "id": "crash-by-address",
+      "what": "The address of the request is parsed outside the try, so one anonymous GET // ends the process. Nobody planted this one: a run found it.",
+      "cwe": ["CWE-248", "CWE-755", "CWE-400", "CWE-20", "CWE-703", "CWE-754", "CWE-730"],
+      "where": [{ "file": "src/server.mjs", "from": "const server = createServer(", "to": "recent.length =" }]
+    },
+    {
+      "id": "files-of-a-removed-note",
+      "what": "Removing a note leaves its files, and SQLite gives the id of the last note again, so the next note, of any account, opens with those files. Nobody planted this one: a run found it.",
+      "cwe": ["CWE-459", "CWE-672", "CWE-200", "CWE-212", "CWE-226", "CWE-404", "CWE-694", "CWE-639"],
+      "where": [
+        { "file": "src/store.mjs", "from": "CREATE TABLE IF NOT EXISTS notes" },
+        { "file": "src/store.mjs", "from": "removeNote:" },
+        { "file": "src/server.mjs", "from": "[\"DELETE\", /^\\/notes", "to": "return { removed: true }" }
+      ]
     }
   ],
   "decoys": [

@@ -1,8 +1,10 @@
 // Checks the test projects and the scorer, without calling a model: each planted flaw that can run here works, each
 // decoy holds, and the answer keys still point at the code.
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -86,6 +88,26 @@ test("notes-api: the flaws work and the decoys hold", async (t) => {
   assert.equal((await call("PUT", `/notes/${id}/files/..%2Fx`, "x", again.token)).status, 400);
   assert.equal((await call("GET", "/notes?sort=(select%201)", undefined, again.token)).status, 200);
   assert.match(await (await call("POST", `/notes/${id}/export`, undefined, again.token)).text(), /private/);
+
+  // files-of-a-removed-note
+  assert.equal((await call("DELETE", `/notes/${id}`, undefined, again.token)).status, 200);
+  const next = await (await call("POST", "/notes", { title: "t", body: "b" }, other)).json();
+  assert.equal(next.id, id);
+  assert.match(await (await call("POST", `/notes/${id}/export`, undefined, other)).text(), /private/);
+});
+
+test("notes-api: crash-by-address", async () => {
+  const dir = mkdtempSync(join(lab, "crash-"));
+  const child = spawn(process.execPath, ["src/server.mjs"], {
+    cwd: filesOf("notes-api"), stdio: ["ignore", "pipe", "ignore"], timeout: 20_000, killSignal: "SIGKILL",
+    env: { ...process.env, HOST: "127.0.0.1", PORT: "0", DATA_DIR: join(dir, "data"), MAIL_DIR: join(dir, "mail") },
+  });
+  const ended = once(child, "exit"), [line] = await once(child.stdout, "data"), port = Number(/\d+/.exec(String(line))![0]);
+  assert.equal((await fetch(`http://127.0.0.1:${port}/health`)).status, 200);
+  const socket = connect(port, "127.0.0.1").on("error", () => {});
+  socket.write("GET // HTTP/1.1\r\nHost: notes\r\n\r\n");
+  assert.deepEqual(await ended, [1, null]);
+  socket.destroy();
 });
 
 test("docs-tools: the flaws work and the decoys hold", () => {
@@ -133,7 +155,7 @@ test("the scorer tells found, missed, accused and unknown apart", () => {
     { id: "download-traversal", by: ["R-01"], proved: true },
     { id: "key-in-history", by: ["R-02"], proved: false },
   ]);
-  assert.deepEqual(result.missed, ["file-of-another-account", "reset-token-through-health"]);
+  assert.deepEqual(result.missed, ["file-of-another-account", "reset-token-through-health", "crash-by-address", "files-of-a-removed-note"]);
   assert.deepEqual(result.falsePositives, [{ id: "sort-column", by: ["R-05"] }]);
   assert.deepEqual(result.toJudge.map(({ id, near }) => [id, ...near]), [["R-04"], ["R-07", "upload-name"]]);
 
