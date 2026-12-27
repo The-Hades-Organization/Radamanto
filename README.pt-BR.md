@@ -13,15 +13,20 @@ A Radamanto é uma skill de segurança para agentes de código. Ela leva um repo
 
 Duas regras sustentam tudo. Um achado só vale com prova, e uma correção só vale quando o mesmo ataque, repetido, falha.
 
-[Site](https://radamanto-hades.vercel.app/pt-br/) · [A skill](SKILL.md) · [Stacks](references/stacks.md) · [Exploração](references/exploitation.md) · [Modelo de relatório](references/report.pt-BR.md) · [Changelog](CHANGELOG.md) · [Como contribuir](CONTRIBUTING.md#contribuindo-com-a-radamanto)
+[Site](https://radamanto-hades.vercel.app/pt-br/) · [A skill](SKILL.md) · [Stacks](references/stacks.md) · [Exploração](references/exploitation.md) · [Modelo de relatório](references/report.pt-BR.md) · [Compatibilidade](COMPATIBILITY.md#compatibilidade) · [Changelog](CHANGELOG.md) · [Como contribuir](CONTRIBUTING.md#contribuindo-com-a-radamanto)
 
 > [!NOTE]
-> A Radamanto ainda não chegou à 1.0. O ciclo rodou de ponta a ponta em dois projetos pequenos de teste, um em Rust e um em Perl. Num projeto grande em Rust, rodou só a análise, então corrigir e atacar de novo ainda não foram testados nesse porte. Ela também não foi testada com CodeQL ou Strix. Os scripts são testados só no Linux, não no macOS. As instruções foram revisadas depois de cada execução.
+> A Radamanto ainda não chegou à 1.0. O que já foi testado:
+>
+> - **Projetos pequenos de teste**, em Rust, Perl e JavaScript: o ciclo completo. O de JavaScript foi auditado por outro modelo do Claude, sem outro contexto. Nenhum agente de outro fornecedor foi testado.
+> - **Um projeto grande em Rust:** uma parte dele foi auditada. Quem mantém o projeto corrigiu as falhas confirmadas numa versão nova, e os ataques repetidos contra ela falharam. A Radamanto ainda não escreveu uma correção nesse porte. A máquina não podia compilar o projeto, então o código gerado por ele foi lido, e não executado.
+> - **CodeQL:** uma execução da skill dele num projeto pequeno com falhas plantadas, em que ele apontou uma de quatro falhas de fluxo de dados. **Strix:** não testado, porque exige uma chave paga de LLM ou uma conta.
+> - **Só Linux:** os scripts não são testados no macOS.
 
 ## Instalar
 
 ```sh
-git clone --branch v0.2.0 https://github.com/The-Hades-Organization/Radamanto.git
+git clone --branch v0.3.0 https://github.com/The-Hades-Organization/Radamanto.git
 mkdir -p ~/.claude/skills
 ln -sn "$PWD/Radamanto" ~/.claude/skills/radamanto
 ```
@@ -40,7 +45,7 @@ Na pasta que você clonou, baixe as tags, liste, leia no changelog da que você 
 
 ```sh
 git fetch --tags
-git tag --sort=-v:refname
+git -c versionsort.suffix=- tag --sort=-v:refname
 git show <tag>:CHANGELOG.md
 git checkout <tag>
 scripts/radamanto --version
@@ -48,7 +53,7 @@ scripts/radamanto --version
 
 O link simbólico continua valendo. Para voltar, faça o checkout da tag anterior. Uma cópia que acompanha a `main` passa para uma tag com os mesmos comandos. Entre uma versão e outra, o `--version` na `main` ainda mostra a última.
 
-As skills já baixadas ficam em `~/.cache/radamanto`. Quando uma versão fixa outro commit, o `fetch` baixa para uma pasta nova e não mexe na antiga.
+As skills já baixadas ficam em `~/.cache/radamanto`. Quando uma versão fixa outro commit, o `fetch` baixa para uma pasta nova e não mexe na antiga. As pastas de execuções passadas continuam valendo: uma versão pode acrescentar arquivos e estados a elas, como diz o [COMPATIBILITY.md](COMPATIBILITY.md#compatibilidade).
 
 ## Usar
 
@@ -77,7 +82,7 @@ Você também pode pedir com as suas palavras, em português ou inglês. O relat
 | 7. Novas brechas | A mesma falha procurada no resto do código, e a própria correção revisada |
 | 8. Relatar | Causa, exploração, correção e novo ataque de cada achado, mais o que não foi coberto |
 
-O relatório e as provas ficam em `~/.local/state/radamanto/`, fora do repositório analisado.
+O relatório e as provas ficam em `~/.local/state/radamanto/`, fora do repositório analisado. Para retomar uma execução interrompida, peça ao agente para continuar; o `scripts/radamanto runs <projeto>` mostra as pastas, da mais recente para a mais antiga.
 
 O agente pergunta antes de atacar algo que não seja uma cópia local, enviar código para fora da máquina, rodar algo pago ou instalar ferramentas no sistema. Ele só faz commit quando você pede.
 

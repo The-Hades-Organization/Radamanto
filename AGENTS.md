@@ -8,11 +8,12 @@ This file is for working on this repository. To use the skill on a project, read
 |---|---|
 | `SKILL.md` | The cycle, the index table and the limits. The source of truth for the method |
 | `references/` | Material a phase opens when it needs it: stacks, large repositories, exploitation, report templates |
+| `COMPATIBILITY.md` | The names and formats people can rely on. Read it before changing one |
 | `skills.json` | Source, pinned commit, license, path and `tree` (the git hash of the folder) of each indexed skill; `entry` names the file to read when it is not `SKILL.md` |
 | `scripts/radamanto` | The command: checks the Node version and loads `radamanto.mts`. Plain JavaScript, so an old Node can read it |
 | `scripts/radamanto.mts` | Downloads the indexed skills, checks them and compares them with upstream |
 | `scripts/radamanto.test.mts` | Its tests, against a local upstream |
-| `scripts/check.mts` | Checks the index, version, links, translations and artwork |
+| `scripts/check.mts` | Checks the index, version, the states and commands in `COMPATIBILITY.md`, links, translations and artwork |
 | `assets/` | Icon, banners and social preview |
 
 ## Conventions

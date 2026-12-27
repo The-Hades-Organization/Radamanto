@@ -8,7 +8,7 @@ import { homedir } from "node:os";
 import { join, resolve, sep } from "node:path";
 
 // The last release; commits of `main` after it keep the number. `check.mts` compares it with CHANGELOG.md and the READMEs.
-export const version = "0.2.0";
+export const version = "0.3.0";
 
 type Source = { commit: string; license: string };
 type Entry = { source: string; root: string; tree: string; skill: string; entry?: string };
@@ -33,8 +33,12 @@ const reason = (error: unknown) => (error instanceof Error ? error.message : Str
 
 // Shows control and invisible characters as \u{…}: they could hide text from the reader or drive the terminal.
 // U+2800, a blank braille cell, is the one that no Unicode property covers.
-export const visible = (text: string) =>
-  text.replace(/(?!\t|\r?\n)[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]/gu, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`);
+const hidden = /(?!\t|\r?\n)[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]/gu;
+export const visible = (text: string) => text.replace(hidden, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`);
+
+// The same in JSON, with the escapes that JSON has: one \uXXXX for each UTF-16 unit.
+const visibleJson = (value: unknown) => JSON.stringify(value, null, 2)
+  .replace(hidden, (c) => Array.from({ length: c.length }, (_, i) => `\\u${c.charCodeAt(i).toString(16).padStart(4, "0")}`).join(""));
 
 // One line of output: like visible(), but tab and newline are escaped too, so a folder name cannot forge a line.
 const oneLine = (text: string) => visible(text).replace(/[\t\n\r]/g, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`);
@@ -275,8 +279,8 @@ export function advisories(feed: Buffer, signature: string, query: string, key =
   if (!verify(null, feed, key, Buffer.from(signature, "base64"))) throw new Error(m("the feed's signature is not valid", "a assinatura do feed não confere"));
   const { updated, advisories: all }: { updated: string; advisories: { id: string; severity: string; title: string; platforms?: string[] }[] } = JSON.parse(feed.toString());
   const one = all.find(({ id }) => id === query);
-  if (one) return { updated, text: JSON.stringify(one, null, 2) };
-  return { updated, text: all.filter((a) => a.platforms?.includes(query)).map((a) => [a.id, a.severity, a.title].join("\t")).join("\n") };
+  if (one) return { updated, text: visibleJson(one) };
+  return { updated, text: all.filter((a) => a.platforms?.includes(query)).map((a) => [a.id, a.severity, a.title].map((field) => oneLine(String(field))).join("\t")).join("\n") };
 }
 
 async function queryAdvisories(query: string) {
@@ -342,7 +346,7 @@ function listRuns(project?: string): void {
   );
 }
 
-const help = () => m(`usage: radamanto <command>
+export const help = () => m(`usage: radamanto <command>
   list              list the skills, their source, pinned commit and license
   fetch <id>...     download at the pinned commit and print the paths (--all for all)
   outdated          tell which ones changed upstream
@@ -414,7 +418,7 @@ export async function main([command = "help", ...args]: string[]) {
         return;
       }
     }
-    console.log(help());
+    console.error(help());
     process.exitCode = 64;
   } catch (error) {
     complain(error);

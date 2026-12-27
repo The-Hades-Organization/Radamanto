@@ -4,22 +4,31 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-27
+
+The names and formats of the skill are now listed and kept. The method covers a target that cannot be built and a fix that arrives in a new version, after a run on a large Rust project whose maintainers wrote the fixes. Still untried, and needed for 1.0: a run with Strix.
+
 ### Added
 
 - The state `latent`, for a weakness that is in the code and that no attacker was found to reach. It used to share `unverified` with what could not be tested. The report templates have a section for it.
 - `target.md` in the run folder records how to prepare the target again, so a run can be resumed after its copies are deleted.
+- [COMPATIBILITY.md](COMPATIBILITY.md) lists the requests, commands, formats and states that later versions keep.
 - What to do when the target cannot be built: which phases still run, what waits for the next version, and how to check generated code without building it.
 - A route for a new version of a project audited before. It repeats the proof of every finding that was ever confirmed, and not only of those the release notes mention.
 - Rules for proofs of resource exhaustion, and for proofs on a machine without the usual network tools.
 
 ### Changed
 
+- **If you already installed it:** check out the tag; there is nothing else to do. The commands are the same, the skills already downloaded stay valid, and a run folder from 0.2.0 can be resumed: it has no `target.md`, so write one when you go on. In an old `findings.md`, `unverified` may include what is now `latent`.
 - After a run by another model on a small planted project, the instructions say when an earlier instruction of the user counts as the answer to a question, warn about running the build of a third-party repository before phase 4, and settle how `fp-check` and phase 7 work on a small repository.
 - The `codeql` row in the index states the limit of its license and how it reads Rust, after a run with CodeQL 2.27.7 on a small planted project. It reported one of the two command injections in JavaScript, and neither the path traversal nor the command injection in Rust.
 - An `unverified` finding says if the obstacle is the environment, the operating system or a build.
 
 ### Fixed
 
+- `advisories` prints valid JSON, and one line per advisory, when the feed has an invisible character or a line break.
+- An unknown command prints the help on standard error.
+- The command to list the tags, in the READMEs, puts a release candidate below its final version.
 - `radamanto runs <project>` lists a run folder with a label after the time, such as `2026-12-27-0118-v2`. It used to leave it out without a word, so an older run appeared as the newest.
 
 ## [0.2.0] - 2026-12-27
