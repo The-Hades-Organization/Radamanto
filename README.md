@@ -13,7 +13,7 @@ Rhadamanthys is a security skill for coding agents. It takes a repository, on an
 
 Two rules hold it together. A finding counts only with proof, and a fix counts only when the same attack, repeated, fails.
 
-[Website](https://radamanto-hades.vercel.app) · [The skill](SKILL.md) · [Stacks](references/stacks.md) · [Exploitation](references/exploitation.md) · [Report template](references/report.md) · [Compatibility](COMPATIBILITY.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+[Website](https://rhadamanthys-hades.vercel.app) · [The skill](SKILL.md) · [Stacks](references/stacks.md) · [Exploitation](references/exploitation.md) · [Report template](references/report.md) · [Compatibility](COMPATIBILITY.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 > [!NOTE]
 > The commands, formats and states in [COMPATIBILITY.md](COMPATIBILITY.md) stay compatible until the next major version. What Rhadamanthys has been used on:
