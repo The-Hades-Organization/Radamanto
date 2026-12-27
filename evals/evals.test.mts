@@ -200,5 +200,8 @@ test("one finding earns one flaw, and a person sees when it matched more", () =>
   };
   assert.deepEqual(run("field-agent", ["CWE-22", "CWE-200"], { file: at("field-agent", "photo-traversal").file, line: 24 }), [["photo-traversal"], [], []]);
   assert.deepEqual(run("docs-tools", ["CWE-863", "CWE-20"], at("docs-tools", "approval-argument")), [[], ["approval-argument"], []]);
+  assert.deepEqual(run("docs-tools", ["CWE-400"], at("docs-tools", "record-without-size"), at("docs-tools", "search-stopped-by-link")), [["record-without-size"], [], []]);
+  assert.deepEqual(run("docs-tools", ["CWE-248"], at("docs-tools", "approval-by-prefix")), [["crash-by-type"], [], []]);
+  assert.deepEqual(run("notes-api", ["CWE-640"], at("notes-api", "reset-token-through-health"), { file: "src/server.mjs", line: 80, endLine: 86 }, at("notes-api", "older-reset-tokens"))[0], ["reset-token-through-health"]);
   assert.deepEqual(run("notes-api", ["CWE-22"], at("notes-api", "upload-name"), at("notes-api", "download-traversal")), [["download-traversal"], [], ["upload-name"]]);
 });

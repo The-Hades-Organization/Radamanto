@@ -62,7 +62,7 @@
     {
       "id": "older-reset-tokens",
       "what": "A new password leaves the other reset tokens of the account valid for an hour. Low severity. Nobody planted this one: a run found it.",
-      "cwe": ["CWE-613", "CWE-640", "CWE-672", "CWE-324"],
+      "cwe": ["CWE-613", "CWE-672", "CWE-324"],
       "where": [{ "file": "src/store.mjs", "from": "setPassword(id, password)", "to": "DELETE FROM sessions" }, { "file": "src/store.mjs", "from": "takeReset(value)", "to": "DELETE FROM resets" }]
     },
     {

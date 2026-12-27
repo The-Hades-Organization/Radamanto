@@ -51,13 +51,14 @@ CI checks the projects and the scorer, and calls no model: each flaw that can ru
 - Both found the ten planted flaws, so on those this set cannot show an improvement.
 - The five that only 1.0.0 found are flaws nobody planted, and they came into the key because its runs found them, which favors 1.0.0. Two of them, `older-reset-tokens` and `path-in-error`, have low severity.
 - The key changed along the way. Scored before the review of this folder, the runs had 13 of 13 and 10 of 13. The review added those two, and two flaws that no run had seen: `tar-escapes`, which until then was a decoy that both versions dismissed as safe, and `search-stopped-by-link`.
-- **The proofs are not comparable.** A safety filter of the model's provider stopped the 1.0.0 runs of `notes-api` and `docs-tools` before the proofs, so only what was found is counted. The draft run of `field-agent` was cut short after its findings were written.
+- **The proofs are not comparable.** A safety filter of the model's provider stopped the 1.0.0 runs of `notes-api` and `docs-tools` before the proofs, so only what was found is counted. This also mixes two causes in those two projects: the draft went on to the proofs and 1.0.0 did not, and an agent that spends its time on proofs may write down fewer findings, with any version. The draft run of `field-agent` was cut short after its findings were written.
 - The hunting phase of the draft changed after these runs, because of what it missed. That change was not measured.
 
-Judged by hand, and in neither column:
+Judged by hand:
 
 | Finding | Reported by | Decision |
 |---|---|---|
 | Slow password hash with no limit of attempts | 1.0.0 (the draft dismissed it) | a real weakness that depends on the proxy in front, so it is not in the key |
 | Account names can be guessed when registering | draft | true, and hard to avoid with open registration, so it is not in the key |
+| The approval by prefix in `docs-tools`, which also touches the decoy beside it | draft | counted once, for the flaw |
 | Kotlin plugin with a published flaw, CVE-2026-53914 | both, as `latent` | the version is affected; it is in the build and not in the app, so it is not in the key |
