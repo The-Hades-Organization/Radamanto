@@ -52,7 +52,7 @@ What you can build on. Since 0.3.0, the names and formats below only gain additi
 | `report.md` | the report |
 
 - **Id:** `R-` and a number with at least two digits. It does not change during a run.
-- **State:** `candidate`, `confirmed`, `fixed`, `awaiting decision`, `latent`, `dismissed` or `unverified`.
+- **State:** `candidate`, `confirmed`, `fixed`, `awaiting decision`, `latent`, `dismissed` or `unverified`. A note in parentheses may follow it, as in fixed (not attacked again).
 - **Exit code of a proof:** 0 when the attack works, 1 when it is blocked, 2 when the control fails.
 
 ## `skills.json`
