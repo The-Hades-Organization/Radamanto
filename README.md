@@ -122,7 +122,7 @@ Each finding ends in one of these states:
 
 The agent asks before attacking anything that is not a local copy, sending code off the machine, running something paid, or installing tools on the system. It commits, pushes and opens issues or pull requests only when you ask. Reports to maintainers, advisories and CVE requests come out as drafts, and you send them.
 
-Without asking, it can look up the public packages of the project by name and version, and download tools into the run folder. If there are private packages, it asks first. The report records both. A secret it finds appears there only as its location and first 4 characters, and is not tested on the real service.
+Without asking, it can look up the public packages of the project by name and version, and download tools into the run folder. The report records both. If there are private packages, it asks first. A secret it finds appears there only as its location and first 4 characters, and is not tested on the real service.
 
 These rules are instructions that the agent follows, and nothing in Rhadamanthys enforces them: keep the permission prompts of your agent on. The build and the tests of someone else's repository are code that may be hostile. The skill has the agent run them in a container with no network, or warn you first when there is none.
 

@@ -122,7 +122,7 @@ Cada achado termina num destes estados. O `findings.json` usa o nome em inglês,
 
 O agente pergunta antes de atacar algo que não seja uma cópia local, enviar código para fora da máquina, rodar algo pago ou instalar ferramentas no sistema. Ele só faz commit, push ou abre issues e pull requests quando você pede. Avisos a mantenedores, advisories e pedidos de CVE saem como rascunho, e quem envia é você.
 
-Sem perguntar, ele pode consultar os pacotes públicos do projeto, por nome e versão, e baixar ferramentas para a pasta da execução. Se houver pacotes privados, ele pergunta antes. As duas coisas ficam no relatório. Um segredo que ele acha aparece ali só com o local e os 4 primeiros caracteres, e não é testado no serviço real.
+Sem perguntar, ele pode consultar os pacotes públicos do projeto, por nome e versão, e baixar ferramentas para a pasta da execução. As duas coisas ficam no relatório. Se houver pacotes privados, ele pergunta antes. Um segredo que ele acha aparece ali só com o local e os 4 primeiros caracteres, e não é testado no serviço real.
 
 Essas regras são instruções que o agente segue, e nada na Rhadamanthys as impõe: mantenha ligados os pedidos de permissão do seu agente. O build e os testes de um repositório de outra pessoa são código que pode ser hostil. A skill manda o agente rodar isso num contêiner sem rede, ou avisar você antes quando não houver um.
 
