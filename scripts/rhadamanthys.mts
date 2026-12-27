@@ -5,10 +5,10 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { createHash, verify } from "node:crypto";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, resolve, sep } from "node:path";
+import { basename, join, resolve, sep } from "node:path";
 
 // The last release; commits of `main` after it keep the number. `check.mts` compares it with CHANGELOG.md and the READMEs.
-export const version = "1.0.0";
+export const version = "1.1.0";
 
 type Source = { commit: string; license: string };
 type Entry = { source: string; root: string; tree: string; skill: string; entry?: string };
@@ -20,15 +20,30 @@ const pt = (env.LC_ALL || env.LC_MESSAGES || env.LANG || "").startsWith("pt");
 // m("english", "português"): picks the message for the locale.
 const m = (english: string, portuguese: string) => (pt ? portuguese : english);
 const indexFile = join(import.meta.dirname, "..", "skills.json");
-const cache = resolve(env.RADAMANTO_CACHE || join(env.XDG_CACHE_HOME || join(homedir(), ".cache"), "radamanto"));
+
+// Up to 1.0.0 the project was called Radamanto. COMPATIBILITY.md keeps the old names working, and the new ones win:
+// scripts/radamanto loads this same program, which then calls itself by that name.
+const me = basename(process.argv[1] ?? "") === "radamanto" ? "radamanto" : "rhadamanthys";
+// The value of the first of the two variables that is set, with its name for the messages.
+const setting = (name: string) => [`RHADAMANTHYS_${name}`, `RADAMANTO_${name}`].map((key) => ({ key, value: env[key] })).find(({ value }) => value);
+// The folder to write in, and the ones to read, in order. Who only has the old folder goes on with it, so that nothing
+// is moved and nothing that reads it stops working.
+const folders = (base: string) => {
+  const [current, old] = ["rhadamanthys", "radamanto"].map((name) => resolve(base, name));
+  if (!existsSync(old)) return [current];
+  return existsSync(current) ? [current, old] : [old];
+};
+const cacheSetting = setting("CACHE");
+const caches = cacheSetting ? [resolve(cacheSetting.value!)] : folders(env.XDG_CACHE_HOME || join(homedir(), ".cache"));
+const cache = caches[0];
 // Where the cycle keeps its runs: one folder per project, one per run inside it (see SKILL.md). `runs` lists them.
-const stateRoot = resolve(env.XDG_STATE_HOME || join(homedir(), ".local", "state"), "radamanto");
+const stateRoots = folders(env.XDG_STATE_HOME || join(homedir(), ".local", "state"));
 
 // A run folder is named <YYYY-MM-DD-HHMM>, with an optional -<label> after it (as in 2026-12-27-0118-v2); newest first,
 // so an interrupted run is at the top.
 const runName = /^\d{4}-\d{2}-\d{2}-\d{4}(-.+)?$/s;
 export const runFolders = (names: string[]): string[] => names.filter((name) => runName.test(name)).sort().reverse();
-let seconds = 120; // RADAMANTO_TIMEOUT changes it, in main()
+let seconds = 120; // RHADAMANTHYS_TIMEOUT changes it, in main()
 const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 // Shows control and invisible characters as \u{…}: they could hide text from the reader or drive the terminal.
@@ -70,13 +85,14 @@ function readIndex(): Index {
 
 function load(index: Index, id: string): Skill {
   if (!Object.hasOwn(index.skills, id)) {
-    throw new Error(m(`unknown skill: ${id} (see: radamanto list)`, `skill desconhecida: ${id} (veja: radamanto list)`));
+    throw new Error(m(`unknown skill: ${id} (see: ${me} list)`, `skill desconhecida: ${id} (veja: ${me} list)`));
   }
   const s = index.skills[id], wrong = problem(index, id);
   // `tree` exists to fill in that field, so it cannot require it.
   if (wrong && wrong !== "tree") throw new Error(`skills.json: ${id}: ${m("invalid", "inválido")}: ${wrong}`);
   const { commit } = index.sources[s.source];
-  return { entry: "SKILL.md", ...s, id, commit, dir: join(cache, `${id}@${commit.slice(0, 12)}`) };
+  const copies = caches.map((folder) => join(folder, `${id}@${commit.slice(0, 12)}`));
+  return { entry: "SKILL.md", ...s, id, commit, dir: copies.find(existsSync) ?? copies[0] };
 }
 
 // ---- Processes and temporary folders, all gone when this process ends
@@ -144,7 +160,7 @@ const networkEnv = () => (network ??= (async () => {
   for (const scope of ["--system", "--global"]) {
     const out = await git(["config", scope, "--includes", "-z", "--get-regexp", "^http\\.(.*\\.)?(proxy|sslcainfo)$"], clean).catch((error) => {
       // 1 is "no such setting", the common case.
-      if (error.code !== 1) console.error(`radamanto: ${m("going on without the proxy settings of git", "seguindo sem as configurações de proxy do git")}: ${visible(reason(error))}`);
+      if (error.code !== 1) console.error(`${me}: ${m("going on without the proxy settings of git", "seguindo sem as configurações de proxy do git")}: ${visible(reason(error))}`);
       return "";
     });
     for (const row of out.split("\0")) if (row.includes("\n")) found.push([row.slice(0, row.indexOf("\n")), row.slice(row.indexOf("\n") + 1)]);
@@ -330,23 +346,31 @@ function listRuns(project?: string): void {
   };
   const show = (lines: string[], empty: string) => {
     if (lines.length) console.log(lines.map(oneLine).join("\n"));
-    else console.error(`radamanto: ${oneLine(empty)}`);
+    else console.error(`${me}: ${oneLine(empty)}`);
   };
+  const roots = stateRoots.join(m(" or ", " ou "));
   if (project === undefined) {
-    show(read(stateRoot).sort(), m(`no runs yet under ${stateRoot}`, `nenhuma execução ainda em ${stateRoot}`));
+    show([...new Set(stateRoots.flatMap(read))].sort(), m(`no runs yet under ${roots}`, `nenhuma execução ainda em ${roots}`));
     return;
   }
   if (project.includes("/") || project.includes(sep) || project === "." || project === "..") {
     throw new Error(m(`a project is one folder name, not a path: ${project}`, `um projeto é o nome de uma pasta, não um caminho: ${project}`));
   }
-  const dir = join(stateRoot, project);
+  // Runs with the same name in both folders are two runs, unless one folder is a link to the other.
+  const seen = new Set<string>(), found: { name: string; path: string }[] = [];
+  for (const dir of stateRoots.map((root) => join(root, project))) for (const name of runFolders(read(dir))) {
+    const path = join(dir, name), real = realpathSync(path);
+    if (!seen.has(real)) found.push({ name, path });
+    seen.add(real);
+  }
+  // The sort is stable: with equal names, the new folder comes first.
   show(
-    runFolders(read(dir)).map((name) => join(dir, name)),
-    m(`no runs for ${project} under ${stateRoot}`, `nenhuma execução de ${project} em ${stateRoot}`),
+    found.sort((a, b) => (a.name < b.name ? 1 : a.name > b.name ? -1 : 0)).map(({ path }) => path),
+    m(`no runs for ${project} under ${roots}`, `nenhuma execução de ${project} em ${roots}`),
   );
 }
 
-export const help = () => m(`usage: radamanto <command>
+export const help = () => m(`usage: ${me} <command>
   list              list the skills, their source, pinned commit and license
   fetch <id>...     download at the pinned commit and print the paths (--all for all)
   outdated          tell which ones changed upstream
@@ -354,7 +378,7 @@ export const help = () => m(`usage: radamanto <command>
   tree <id>...      print the hash for the "tree" field of skills.json (--all for all)
   advisories <x>    list the ClawSec advisories for a runtime, or show one by its id
   runs [project]    list past run folders, newest first, to resume a run
-  --version         print the version of Radamanto`, `uso: radamanto <comando>
+  --version         print the version of Rhadamanthys`, `uso: ${me} <comando>
   list              lista as skills, a origem, o commit fixado e a licença
   fetch <id>...     baixa no commit fixado e mostra os caminhos (--all para todas)
   outdated          diz quais mudaram no upstream
@@ -362,10 +386,10 @@ export const help = () => m(`usage: radamanto <command>
   tree <id>...      mostra o hash para o campo "tree" do skills.json (--all para todas)
   advisories <x>    lista os avisos da ClawSec para um runtime, ou mostra um pelo id
   runs [projeto]    lista as pastas de execução, da mais recente, para retomar uma
-  --version         mostra a versão da Radamanto`);
+  --version         mostra a versão da Rhadamanthys`);
 
 const complain = (error: unknown) => {
-  console.error(`radamanto: ${visible(reason(error))}`);
+  console.error(`${me}: ${visible(reason(error))}`);
   process.exitCode = 1;
 };
 
@@ -377,25 +401,26 @@ export async function main([command = "help", ...args]: string[]) {
   process.on("exit", cleanUp);
   for (const [signal, code] of [["SIGHUP", 129], ["SIGINT", 130], ["SIGQUIT", 131], ["SIGTERM", 143]] as const) process.on(signal, () => process.exit(code));
   process.stdout.on("error", (error: NodeJS.ErrnoException) => {
-    // EPIPE: the reader left, as in `radamanto list | head -1`.
+    // EPIPE: the reader left, as in `rhadamanthys list | head -1`.
     if (error.code !== "EPIPE") complain(error);
     process.exit();
   });
 
-  const usage = (text: string) => new Error(`${m("usage", "uso")}: radamanto ${text}`);
+  const usage = (text: string) => new Error(`${m("usage", "uso")}: ${me} ${text}`);
   try {
     if (["help", "--help", "-h"].includes(command)) return console.log(help());
-    if (command === "--version") return console.log(`radamanto ${version}`);
+    if (command === "--version") return console.log(`${me} ${version}`);
     if (command === "runs") {
       // Resumption does not depend on the index or the network, so handle it before reading either.
       if (args.length > 1) throw usage("runs [project]");
       listRuns(args[0]);
       return;
     }
-    if (env.RADAMANTO_TIMEOUT) {
-      seconds = Number(env.RADAMANTO_TIMEOUT);
+    const timeout = setting("TIMEOUT");
+    if (timeout) {
+      seconds = Number(timeout.value);
       // Above this limit, setTimeout fires at once.
-      if (!Number.isInteger(seconds) || seconds < 1 || seconds > 2_147_483) throw new Error(`RADAMANTO_TIMEOUT: ${m("must be a whole number of seconds, from 1 to 2147483", "precisa ser um número inteiro de segundos, de 1 a 2147483")}`);
+      if (!Number.isInteger(seconds) || seconds < 1 || seconds > 2_147_483) throw new Error(`${timeout.key}: ${m("must be a whole number of seconds, from 1 to 2147483", "precisa ser um número inteiro de segundos, de 1 a 2147483")}`);
     }
     const index = readIndex(), all = Object.keys(index.skills).sort();
     switch (command) {
@@ -413,7 +438,7 @@ export async function main([command = "help", ...args]: string[]) {
         if (args.length !== 1) throw usage("advisories <runtime | id>");
         const { updated, text } = await queryAdvisories(args[0]);
         // An old feed still has a valid signature: only the date gives it away.
-        console.error(visible(`radamanto: ${m("feed updated on", "feed atualizado em")} ${updated}`));
+        console.error(visible(`${me}: ${m("feed updated on", "feed atualizado em")} ${updated}`));
         if (text) console.log(visible(text));
         return;
       }

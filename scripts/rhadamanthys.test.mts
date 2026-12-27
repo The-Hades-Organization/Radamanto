@@ -10,9 +10,9 @@ import { createServer, type RequestListener } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, test, type TestContext } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
-import { advisories, runFolders, version, visible } from "./radamanto.mts";
+import { advisories, runFolders, version, visible } from "./rhadamanthys.mts";
 
-const lab = mkdtempSync(join(tmpdir(), "radamanto-test-"));
+const lab = mkdtempSync(join(tmpdir(), "rhadamanthys-test-"));
 after(() => rmSync(lab, { recursive: true, force: true, maxRetries: 5 }));
 
 const realGit = process.env.PATH!.split(delimiter).map((dir) => join(dir, "git")).find(existsSync)!;
@@ -65,11 +65,11 @@ process.exit(r.status ?? 1);
 
 const options = (l: Lab, env: NodeJS.ProcessEnv = {}) => ({
   cwd: l.cwd,
-  env: { PATH: join(l.dir, "bin") + delimiter + process.env.PATH, HOME: l.home, LC_ALL: "C", GIT_CONFIG_NOSYSTEM: "1", RADAMANTO_CACHE: l.cache, ...env },
+  env: { PATH: join(l.dir, "bin") + delimiter + process.env.PATH, HOME: l.home, LC_ALL: "C", GIT_CONFIG_NOSYSTEM: "1", RHADAMANTHYS_CACHE: l.cache, ...env },
 });
-const program = (l: Lab) => join(l.dir, "program", "scripts", "radamanto");
-function run(l: Lab, args: string[], env?: NodeJS.ProcessEnv) {
-  const { status, stdout, stderr } = spawnSync(program(l), args, { ...options(l, env), encoding: "utf8", timeout: 60_000 });
+const program = (l: Lab) => join(l.dir, "program", "scripts", "rhadamanthys");
+function run(l: Lab, args: string[], env?: NodeJS.ProcessEnv, command = program(l)) {
+  const { status, stdout, stderr } = spawnSync(command, args, { ...options(l, env), encoding: "utf8", timeout: 60_000 });
   return { status, stdout, stderr };
 }
 // For when this process also has to serve or act while the program runs.
@@ -126,7 +126,7 @@ for (const [name, change] of Object.entries(changes)) {
     const { status, stdout, stderr } = run(l, ["fetch", "a"]);
     assert.equal(status, 1);
     assert.equal(stdout, "");
-    assert.ok(stderr.startsWith(`radamanto: a: the cache was modified; check it and delete ${l.copy}`), stderr);
+    assert.ok(stderr.startsWith(`rhadamanthys: a: the cache was modified; check it and delete ${l.copy}`), stderr);
   });
 }
 
@@ -181,7 +181,7 @@ test("a broken repository in the current folder does not affect the settings; a 
   write(join(l.home, ".gitconfig"), "[broken");
   const { status, stderr } = run(l, ["fetch", "a"]);
   assert.equal(status, 0);
-  assert.match(stderr, /^radamanto: going on without the proxy settings of git: .*\.gitconfig/);
+  assert.match(stderr, /^rhadamanthys: going on without the proxy settings of git: .*\.gitconfig/);
 });
 
 test("a broken skills.json is an error in every command that reads it", () => {
@@ -190,7 +190,7 @@ test("a broken skills.json is an error in every command that reads it", () => {
   for (const args of [["list"], ["fetch", "--all"], ["outdated"], ["diff", "a"]]) {
     const { status, stderr } = run(l, args);
     assert.notEqual(status, 0, args.join(" "));
-    assert.match(stderr, /^radamanto: skills\.json: /);
+    assert.match(stderr, /^rhadamanthys: skills\.json: /);
   }
 });
 
@@ -201,7 +201,7 @@ for (const [field, value] of [["skill", ""], ["skill", "../../.."], ["root", "/e
     if (field === "source") (l.index.sources as any)[value] = l.index.sources["o/r"];
     save(l);
     const { status, stderr } = run(l, ["fetch", "a"]);
-    assert.deepEqual([status, stderr], [1, `radamanto: skills.json: a: invalid: ${field}\n`]);
+    assert.deepEqual([status, stderr], [1, `rhadamanthys: skills.json: a: invalid: ${field}\n`]);
     assert.equal(existsSync(l.cache), false);
   });
 }
@@ -210,14 +210,14 @@ test("fetch refuses an index with a commit that is not a full hash", () => {
   const l = setUp();
   l.index.sources["o/r"].commit = "main";
   save(l);
-  assert.deepEqual(run(l, ["fetch", "a"]), { status: 1, stdout: "", stderr: "radamanto: skills.json: a: invalid: commit\n" });
+  assert.deepEqual(run(l, ["fetch", "a"]), { status: 1, stdout: "", stderr: "rhadamanthys: skills.json: a: invalid: commit\n" });
 });
 
 test("a skill without its entry file is an error", () => {
   const l = setUp();
   l.index.skills.a.entry = "NONE.md";
   save(l);
-  assert.deepEqual(run(l, ["fetch", "a"]), { status: 1, stdout: "", stderr: `radamanto: a: no NONE.md in o/r@${l.commit}\n` });
+  assert.deepEqual(run(l, ["fetch", "a"]), { status: 1, stdout: "", stderr: `rhadamanthys: a: no NONE.md in o/r@${l.commit}\n` });
   assert.deepEqual(readdirSync(l.cache), []);
 });
 
@@ -329,7 +329,7 @@ test("runs at the same time do not get in each other's way", async () => {
 test("a failure to write says why", { skip: process.getuid?.() === 0 }, () => {
   const l = setUp();
   // The cache stops accepting entries right after the checkout.
-  fakeGit(l, `if (args.includes("checkout")) process.on("exit", () => require("node:fs").chmodSync(process.env.RADAMANTO_CACHE, 0o500));`);
+  fakeGit(l, `if (args.includes("checkout")) process.on("exit", () => require("node:fs").chmodSync(process.env.RHADAMANTHYS_CACHE, 0o500));`);
   const { status, stderr } = run(l, ["fetch", "a"]);
   chmodSync(l.cache, 0o700);
   assert.equal(status, 1);
@@ -360,17 +360,17 @@ for (const [signal, code] of [["SIGTERM", 143], ["SIGINT", 130], ["SIGQUIT", 131
 test("the network has a time limit", async () => {
   const l = setUp();
   hang(l);
-  const { status, stderr } = run(l, ["fetch", "a"], { RADAMANTO_TIMEOUT: "1" });
-  assert.deepEqual([status, stderr], [1, `radamanto: a: could not download o/r@${l.commit}: no answer in 1s\n`]);
+  const { status, stderr } = run(l, ["fetch", "a"], { RHADAMANTHYS_TIMEOUT: "1" });
+  assert.deepEqual([status, stderr], [1, `rhadamanthys: a: could not download o/r@${l.commit}: no answer in 1s\n`]);
   assert.ok(await until(() => !alive(l)));
 });
 
-test("RADAMANTO_TIMEOUT out of range is an error", () => {
+test("RHADAMANTHYS_TIMEOUT out of range is an error", () => {
   const l = setUp();
   for (const value of ["-1", "0", "1.5", "x", "Infinity", "2147484"]) {
-    assert.deepEqual(run(l, ["fetch", "a"], { RADAMANTO_TIMEOUT: value }), { status: 1, stdout: "", stderr: "radamanto: RADAMANTO_TIMEOUT: must be a whole number of seconds, from 1 to 2147483\n" }, value);
+    assert.deepEqual(run(l, ["fetch", "a"], { RHADAMANTHYS_TIMEOUT: value }), { status: 1, stdout: "", stderr: "rhadamanthys: RHADAMANTHYS_TIMEOUT: must be a whole number of seconds, from 1 to 2147483\n" }, value);
   }
-  assert.deepEqual([run(l, ["fetch", "a"], { RADAMANTO_TIMEOUT: "2147483" }).status, run(l, ["fetch", "a"], { RADAMANTO_TIMEOUT: "" }).status], [0, 0]);
+  assert.deepEqual([run(l, ["fetch", "a"], { RHADAMANTHYS_TIMEOUT: "2147483" }).status, run(l, ["fetch", "a"], { RHADAMANTHYS_TIMEOUT: "" }).status], [0, 0]);
 });
 
 test("git is told never to ask for a credential, and to use https only", () => {
@@ -384,7 +384,7 @@ test("the output that cannot be written is an error, unless the reader left", { 
   const { status, stderr } = spawnSync(program(l), ["list"], { ...options(l), encoding: "utf8", stdio: ["ignore", full, "pipe"] });
   closeSync(full);
   assert.equal(status, 1);
-  assert.match(stderr, /^radamanto: .*ENOSPC/);
+  assert.match(stderr, /^rhadamanthys: .*ENOSPC/);
   const { child, ended } = start(l, ["list"]);
   child.stdout.destroy();
   assert.deepEqual(await ended, { status: 0, stdout: "", stderr: "" });
@@ -395,17 +395,17 @@ test("help, usage and exit codes", () => {
   for (const args of [[], ["help"], ["--help"], ["-h"]]) {
     const { status, stdout } = run(l, args);
     assert.equal(status, 0, `${args}`);
-    assert.match(stdout, /^usage: radamanto <command>\n/);
+    assert.match(stdout, /^usage: rhadamanthys <command>\n/);
   }
   const unknown = run(l, ["nope"]);
   assert.deepEqual([unknown.status, unknown.stdout], [64, ""]);
   assert.match(unknown.stderr, /^usage: /);
   assert.match(run(l, ["help"], { LC_ALL: "pt_BR.UTF-8" }).stdout, /^uso: /);
-  assert.deepEqual(run(l, ["fetch"]), { status: 1, stdout: "", stderr: "radamanto: usage: radamanto fetch <id>... | --all\n" });
-  assert.deepEqual(run(l, ["diff"]), { status: 1, stdout: "", stderr: "radamanto: usage: radamanto diff <id>\n" });
-  assert.deepEqual(run(l, ["fetch", "constructor"]).stderr, "radamanto: unknown skill: constructor (see: radamanto list)\n");
-  assert.deepEqual(run(l, ["fetch", "a\u001b[2J"]).stderr, "radamanto: unknown skill: a\\u{1b}[2J (see: radamanto list)\n");
-  assert.deepEqual(run(l, ["fetch", "nope"]), { status: 1, stdout: "", stderr: "radamanto: unknown skill: nope (see: radamanto list)\n" });
+  assert.deepEqual(run(l, ["fetch"]), { status: 1, stdout: "", stderr: "rhadamanthys: usage: rhadamanthys fetch <id>... | --all\n" });
+  assert.deepEqual(run(l, ["diff"]), { status: 1, stdout: "", stderr: "rhadamanthys: usage: rhadamanthys diff <id>\n" });
+  assert.deepEqual(run(l, ["fetch", "constructor"]).stderr, "rhadamanthys: unknown skill: constructor (see: rhadamanthys list)\n");
+  assert.deepEqual(run(l, ["fetch", "a\u001b[2J"]).stderr, "rhadamanthys: unknown skill: a\\u{1b}[2J (see: rhadamanthys list)\n");
+  assert.deepEqual(run(l, ["fetch", "nope"]), { status: 1, stdout: "", stderr: "rhadamanthys: unknown skill: nope (see: rhadamanthys list)\n" });
   assert.equal(run(l, ["list"]).stdout, `${"a".padEnd(32)} ${"o/r".padEnd(34)} ${l.commit.slice(0, 12)}  MIT\n`);
 });
 
@@ -425,14 +425,14 @@ test("runFolders keeps only run names and lists them newest first", () => {
 test("runs lists projects, then a project's run folders newest first, without the index or the network", () => {
   const l = setUp();
   const state = join(l.dir, "state");
-  for (const run of ["2026-12-24-1806", "2026-12-27-0020", "2026-12-24-1807"]) mkdirSync(join(state, "radamanto", "shop", run), { recursive: true });
-  mkdirSync(join(state, "radamanto", "blog", "2026-12-20-1000"), { recursive: true });
+  for (const run of ["2026-12-24-1806", "2026-12-27-0020", "2026-12-24-1807"]) mkdirSync(join(state, "rhadamanthys", "shop", run), { recursive: true });
+  mkdirSync(join(state, "rhadamanthys", "blog", "2026-12-20-1000"), { recursive: true });
   const env = { XDG_STATE_HOME: state };
   // The index is broken and git is gone: runs must still work.
   write(join(l.dir, "program", "skills.json"), "{");
   rmSync(join(l.dir, "bin", "git"));
   assert.deepEqual(run(l, ["runs"], env), { status: 0, stdout: "blog\nshop\n", stderr: "" });
-  const dir = join(state, "radamanto", "shop");
+  const dir = join(state, "rhadamanthys", "shop");
   assert.deepEqual(run(l, ["runs", "shop"], env).stdout,
     `${join(dir, "2026-12-27-0020")}\n${join(dir, "2026-12-24-1807")}\n${join(dir, "2026-12-24-1806")}\n`);
   // An empty result is a note on stderr with nothing on stdout, so a caller can read a bare list of paths.
@@ -440,7 +440,7 @@ test("runs lists projects, then a project's run folders newest first, without th
   assert.deepEqual([empty.status, empty.stdout], [0, ""]);
   assert.match(empty.stderr, /no runs for unseen/);
   assert.match(run(l, ["runs", "a/b"], env).stderr, /one folder name, not a path/);
-  assert.deepEqual(run(l, ["runs", "x", "y"], env).stderr, "radamanto: usage: radamanto runs [project]\n");
+  assert.deepEqual(run(l, ["runs", "x", "y"], env).stderr, "rhadamanthys: usage: rhadamanthys runs [project]\n");
 });
 
 test("runs escapes control characters in folder names, so one name cannot forge a line", () => {
@@ -448,7 +448,7 @@ test("runs escapes control characters in folder names, so one name cannot forge 
   const state = join(l.dir, "state");
   // A hostile repository root name: an escape sequence and a newline that would otherwise forge a second "shop" line.
   const hostile = "evil\u001b[31m\nshop";
-  mkdirSync(join(state, "radamanto", hostile), { recursive: true });
+  mkdirSync(join(state, "rhadamanthys", hostile), { recursive: true });
   const { status, stdout } = run(l, ["runs"], { XDG_STATE_HOME: state });
   assert.equal(status, 0);
   assert.equal(stdout, "evil\\u{1b}[31m\\u{a}shop\n");
@@ -458,7 +458,7 @@ test("runs escapes control characters in folder names, so one name cannot forge 
 
 test("runs follows a symlink to a run directory so the newest-first list is complete", { skip: process.platform === "win32" }, () => {
   const l = setUp();
-  const state = join(l.dir, "state"), dir = join(state, "radamanto", "shop");
+  const state = join(l.dir, "state"), dir = join(state, "rhadamanthys", "shop");
   mkdirSync(join(dir, "2026-12-27-0020"), { recursive: true });
   const real = join(l.dir, "elsewhere", "2026-12-28-0000");
   mkdirSync(real, { recursive: true });
@@ -467,20 +467,103 @@ test("runs follows a symlink to a run directory so the newest-first list is comp
   assert.deepEqual(stdout, `${join(dir, "2026-12-28-0000")}\n${join(dir, "2026-12-27-0020")}\n`);
 });
 
+// Up to 1.0.0 the project was called Radamanto. COMPATIBILITY.md promises that the old names work, and that the new ones win.
+const former = (l: Lab) => join(dirname(program(l)), "radamanto");
+const id = (l: Lab) => `a@${l.commit.slice(0, 12)}`;
+const unset = { RHADAMANTHYS_CACHE: undefined };
+
+test("the former command is the same program, and keeps the name in what it prints", () => {
+  const l = setUp();
+  assert.deepEqual(run(l, ["--version"], {}, former(l)), { status: 0, stdout: `radamanto ${version}\n`, stderr: "" });
+  assert.match(run(l, ["help"], {}, former(l)).stdout, /^usage: radamanto <command>\n/);
+  assert.equal(run(l, ["fetch", "nope"], {}, former(l)).stderr, "radamanto: unknown skill: nope (see: radamanto list)\n");
+  assert.equal(run(l, ["fetch", "a"], {}, former(l)).stdout, run(l, ["fetch", "a"]).stdout);
+  const link = join(l.dir, "link");
+  symlinkSync(join(l.dir, "program"), link);
+  assert.equal(run(l, ["--version"], {}, join(link, "scripts", "radamanto")).stdout, `radamanto ${version}\n`);
+});
+
+test("the variables: only the former, only the new, and both, where the new one wins", () => {
+  const l = setUp(), old = join(l.dir, "old"), current = join(l.dir, "new");
+  assert.equal(run(l, ["fetch", "a"], { ...unset, RADAMANTO_CACHE: old }).status, 0);
+  assert.deepEqual([existsSync(join(old, id(l))), existsSync(join(l.home, ".cache"))], [true, false]);
+  rmSync(old, { recursive: true });
+  assert.equal(run(l, ["fetch", "a"], { RHADAMANTHYS_CACHE: current }).status, 0);
+  assert.ok(existsSync(join(current, id(l))));
+  rmSync(current, { recursive: true });
+  assert.equal(run(l, ["fetch", "a"], { RHADAMANTHYS_CACHE: current, RADAMANTO_CACHE: old }).status, 0);
+  assert.deepEqual([existsSync(join(current, id(l))), existsSync(old)], [true, false]);
+
+  const range = "must be a whole number of seconds, from 1 to 2147483\n";
+  assert.equal(run(l, ["list"], { RADAMANTO_TIMEOUT: "x" }).stderr, `rhadamanthys: RADAMANTO_TIMEOUT: ${range}`);
+  assert.equal(run(l, ["list"], { RHADAMANTHYS_TIMEOUT: "x" }).stderr, `rhadamanthys: RHADAMANTHYS_TIMEOUT: ${range}`);
+  assert.equal(run(l, ["list"], { RHADAMANTHYS_TIMEOUT: "5", RADAMANTO_TIMEOUT: "x" }).status, 0);
+  assert.equal(run(l, ["list"], { RHADAMANTHYS_TIMEOUT: "x", RADAMANTO_TIMEOUT: "5" }).status, 1);
+  assert.equal(run(l, ["list"], { RHADAMANTHYS_TIMEOUT: "", RADAMANTO_TIMEOUT: "x" }).status, 1);
+});
+
+test("the default cache: none, only the former, only the new, and both", () => {
+  const l = setUp(), base = join(l.home, ".cache"), old = join(base, "radamanto"), current = join(base, "rhadamanthys");
+  const fetch = () => run(l, ["fetch", "a"], unset);
+  assert.match(fetch().stdout, /\/\.cache\/rhadamanthys\/a@/);
+  assert.equal(existsSync(old), false);
+  renameSync(current, old);
+  // Only the former: used as it is, also for what is not there yet.
+  assert.match(fetch().stdout, /\/\.cache\/radamanto\/a@/);
+  rmSync(join(old, id(l)), { recursive: true });
+  assert.match(fetch().stdout, /\/\.cache\/radamanto\/a@/);
+  assert.equal(existsSync(current), false);
+  // Both: a copy in the former is found without a download, and still checked.
+  mkdirSync(current);
+  assert.match(fetch().stdout, /\/\.cache\/radamanto\/a@/);
+  assert.deepEqual(readdirSync(current), []);
+  write(join(old, id(l), "skills", "a", "SKILL.md"), "# changed\n");
+  assert.match(fetch().stderr, /the cache was modified/);
+  // The new one wins, and gets what is in neither.
+  renameSync(join(old, id(l)), join(l.dir, "aside"));
+  assert.match(fetch().stdout, /\/\.cache\/rhadamanthys\/a@/);
+  renameSync(join(l.dir, "aside"), join(old, id(l)));
+  assert.match(fetch().stdout, /\/\.cache\/rhadamanthys\/a@/);
+  assert.equal(readFileSync(join(old, id(l), "skills", "a", "SKILL.md"), "utf8"), "# changed\n");
+});
+
+test("runs: only the former folder, only the new, and both", () => {
+  const l = setUp(), state = join(l.dir, "state"), env = { XDG_STATE_HOME: state };
+  const old = join(state, "radamanto"), current = join(state, "rhadamanthys");
+  assert.match(run(l, ["runs"], env).stderr, /no runs yet under .*\/state\/rhadamanthys\n$/);
+  mkdirSync(join(old, "shop", "2026-01-01-1000"), { recursive: true });
+  mkdirSync(join(old, "shop", "2026-01-03-1000"));
+  assert.equal(run(l, ["runs", "shop"], env).stdout, `${join(old, "shop", "2026-01-03-1000")}\n${join(old, "shop", "2026-01-01-1000")}\n`);
+  assert.equal(existsSync(current), false);
+  mkdirSync(join(current, "shop", "2026-01-02-1000"), { recursive: true });
+  mkdirSync(join(current, "shop", "2026-01-03-1000"));
+  mkdirSync(join(current, "blog"));
+  assert.equal(run(l, ["runs"], env).stdout, "blog\nshop\n");
+  assert.equal(run(l, ["runs", "shop"], env).stdout, [
+    join(current, "shop", "2026-01-03-1000"), join(old, "shop", "2026-01-03-1000"),
+    join(current, "shop", "2026-01-02-1000"), join(old, "shop", "2026-01-01-1000"), ""].join("\n"));
+  assert.match(run(l, ["runs", "none"], env).stderr, /\/rhadamanthys or .*\/radamanto\n$/);
+  rmSync(old, { recursive: true });
+  assert.equal(run(l, ["runs", "shop"], env).stdout, `${join(current, "shop", "2026-01-03-1000")}\n${join(current, "shop", "2026-01-02-1000")}\n`);
+  // One folder as a link to the other does not list a run twice.
+  symlinkSync(current, old);
+  assert.equal(run(l, ["runs", "shop"], env).stdout, `${join(current, "shop", "2026-01-03-1000")}\n${join(current, "shop", "2026-01-02-1000")}\n`);
+});
+
 test("--version prints the version, even with a broken skills.json", () => {
   const l = setUp();
   write(join(l.dir, "program", "skills.json"), "{");
-  assert.deepEqual(run(l, ["--version"]), { status: 0, stdout: `radamanto ${version}\n`, stderr: "" });
+  assert.deepEqual(run(l, ["--version"]), { status: 0, stdout: `rhadamanthys ${version}\n`, stderr: "" });
 });
 
 // Each README says how to run the program with Bun; these are its words.
 const bun = process.env.PATH!.split(delimiter).map((dir) => join(dir, "bun")).find(existsSync);
-const withBun = (file: string) => /`bun (.*?)scripts\/radamanto\b/.exec(readFileSync(join(import.meta.dirname, "..", file), "utf8"))![1].split(" ").filter(Boolean);
+const withBun = (file: string) => /`bun (.*?)scripts\/rhadamanthys\b/.exec(readFileSync(join(import.meta.dirname, "..", file), "utf8"))![1].split(" ").filter(Boolean);
 const runtimes: [string, () => string[]][] = [["Node", () => []], ...["README.md", "README.pt-BR.md"].map((file): [string, () => string[]] => [`Bun, as in ${file}`, () => [bun!, ...withBun(file)]])];
 for (const [name, words] of runtimes) test(`files in the current folder do not run: ${name}`, { skip: name !== "Node" && !bun && "bun is not installed" }, () => {
   const l = setUp(), [command, ...args] = [...words(), program(l), "list"];
   write(join(l.cwd, "bunfig.toml"), 'preload = ["./evil.ts"]\n');
-  write(join(l.cwd, ".env"), "RADAMANTO_TIMEOUT=x\n");
+  write(join(l.cwd, ".env"), "RHADAMANTHYS_TIMEOUT=x\n");
   write(join(l.cwd, "evil.ts"), 'require("node:fs").writeFileSync("ran", "")\n');
   write(join(l.cwd, "package.json"), '{ "type": "commonjs" }');
   const { status, stderr } = spawnSync(command, args, { ...options(l), encoding: "utf8" });
@@ -491,7 +574,7 @@ for (const [name, words] of runtimes) test(`files in the current folder do not r
 test("a Node that cannot read TypeScript gets a clear message", () => {
   const l = setUp();
   const { status, stderr } = run(l, ["list"], { NODE_OPTIONS: "--no-experimental-strip-types" });
-  assert.deepEqual([status, stderr], [1, `radamanto: needs Node 22.18 or newer; this is ${process.version}\n`]);
+  assert.deepEqual([status, stderr], [1, `rhadamanthys: needs Node 22.18 or newer; this is ${process.version}\n`]);
 });
 
 test("advisories: only a signed feed is read", () => {
@@ -535,20 +618,20 @@ require("node:module").syncBuiltinESMExports();
 test("advisories: third-party text is made visible, and the date of the feed goes to stderr", async (t) => {
   const feed = JSON.stringify({ updated: "2026-01-02\u001b", advisories: [{ id: "X-1", severity: "low", title: "a\u001b[2Jb", platforms: ["hermes"] }] });
   assert.deepEqual(await askFeed(t, (_, answer) => answer.end(feed)),
-    { status: 0, stdout: "X-1\tlow\ta\\u{1b}[2Jb\n", stderr: "radamanto: feed updated on 2026-01-02\\u{1b}\n" });
+    { status: 0, stdout: "X-1\tlow\ta\\u{1b}[2Jb\n", stderr: "rhadamanthys: feed updated on 2026-01-02\\u{1b}\n" });
 });
 
 test("advisories: an HTTP error is an error", async (t) => {
   const { status, stdout, stderr } = await askFeed(t, (_, answer) => answer.writeHead(503).end('{"advisories":[]}'));
   assert.deepEqual([status, stdout], [1, ""]);
-  assert.match(stderr, /^radamanto: feed\.json(\.sig)?: HTTP 503\n$/);
+  assert.match(stderr, /^rhadamanthys: feed\.json(\.sig)?: HTTP 503\n$/);
 });
 
 for (const [name, slow] of [["the answer", false], ["the body", true]] as const) {
   test(`advisories: ${name} has a time limit`, { timeout: 20_000 }, async (t) => {
-    const { status, stderr } = await askFeed(t, (_, answer) => { if (slow) answer.write("{"); }, { RADAMANTO_TIMEOUT: "1" });
+    const { status, stderr } = await askFeed(t, (_, answer) => { if (slow) answer.write("{"); }, { RHADAMANTHYS_TIMEOUT: "1" });
     assert.equal(status, 1);
-    assert.match(stderr, /^radamanto: feed\.json.*timeout/);
+    assert.match(stderr, /^rhadamanthys: feed\.json.*timeout/);
   });
 }
 
@@ -564,6 +647,6 @@ for (const [file, limit] of [["feed.json", 32 * 1024 * 1024], ["feed.json.sig", 
       answer.on("drain", more);
       more();
     });
-    assert.deepEqual([status, stderr], [1, `radamanto: ${file}: larger than ${limit} bytes\n`]);
+    assert.deepEqual([status, stderr], [1, `rhadamanthys: ${file}: larger than ${limit} bytes\n`]);
   });
 }

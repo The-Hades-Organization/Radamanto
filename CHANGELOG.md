@@ -4,6 +4,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-27
+
+Radamanto is now called Rhadamanthys, in every language. Everything that had the old name still works.
+
+### Added
+
+- `scripts/rhadamanthys`, `RHADAMANTHYS_CACHE`, `RHADAMANTHYS_TIMEOUT`, and the folder `rhadamanthys` in the cache and in the state.
+- The table of old and new names in [COMPATIBILITY.md](COMPATIBILITY.md#the-former-name), and how to change an installation to the new name in both READMEs.
+
+### Changed
+
+- **If you already installed it:** check out the tag; there is nothing else to do. `/radamanto`, `scripts/radamanto`, `RADAMANTO_CACHE`, `RADAMANTO_TIMEOUT` and your folders keep working, and nothing is moved. When both names are set, the new one wins.
+- `runs` lists the runs of both folders together, newest first.
+- An installation without a folder called `radamanto` creates its cache and its runs under the new name. Version 1.0.0 does not see those.
+
 ## [1.0.0] - 2026-12-27
 
 First stable version. The commands, the formats and the states are those of 0.3.0, and a change that breaks one of them now waits for a new major version: [COMPATIBILITY.md](COMPATIBILITY.md) lists them. There was no release candidate and no trial period after 0.3.0. The READMEs say what was not tested.

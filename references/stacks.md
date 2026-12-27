@@ -28,8 +28,8 @@ Use the table to choose the phase 2 tools. Prefer what the project already uses.
 [ClawSec](https://github.com/prompt-security/clawsec), by Prompt Security, publishes a signed feed of advisories about agent runtimes. It includes GitHub advisories without a CVE and records that OSV may not have. The query downloads the whole feed and sends nothing about the project.
 
 ```sh
-<this skill's folder>/scripts/radamanto advisories hermes            # id, severity and title of each advisory for the runtime
-<this skill's folder>/scripts/radamanto advisories CVE-2026-156522   # the whole advisory
+<this skill's folder>/scripts/rhadamanthys advisories hermes            # id, severity and title of each advisory for the runtime
+<this skill's folder>/scripts/rhadamanthys advisories CVE-2026-156522   # the whole advisory
 ```
 
 The command prints an advisory only if the feed's signature verifies. The date of the feed goes to stderr; if it is old, say so in the report. If nothing else comes out, there is no advisory for that name; the feed writes names in lowercase. If it fails, record the gap. An entry that names the runtime is a candidate, not a finding: `affected` is often `*`, so compare the version in the project with the text of the advisory.

@@ -1,10 +1,10 @@
 ---
-name: radamanto
-description: Security cycle for a repository on any stack. Hunts for vulnerabilities, confirms them by local exploitation, fixes them, repeats the attack, looks for new gaps, and delivers a report with cause and fix. Use to audit or pentest a project, review the security of a PR or diff, confirm or fix a vulnerability, check dependencies or CI, model threats, or vet an agent skill before installing it. Also in Portuguese - auditar, revisar a segurança, corrigir uma falha.
+name: rhadamanthys
+description: Security cycle for a repository on any stack. Hunts for vulnerabilities, confirms them by local exploitation, fixes them, repeats the attack, looks for new gaps, and delivers a report with cause and fix. Use to audit or pentest a project, review the security of a PR or diff, confirm or fix a vulnerability, check dependencies or CI, model threats, or vet an agent skill before installing it. Formerly named radamanto, and answers to that name too. Also in Portuguese - auditar, revisar a segurança, corrigir uma falha.
 argument-hint: '[audit|review <PR|diff>|confirm <finding>|fix <finding>|deps|ci|threats|skill <path>] [--analysis-only]'
 ---
 
-# Radamanto
+# Rhadamanthys
 
 A **finding** counts only with proof. A fix counts only when the same attack, repeated, fails.
 
@@ -27,7 +27,7 @@ Talk to the user and write the report in the user's language. Arguments also wor
 ## Using an indexed skill
 
 ```sh
-<this skill's folder>/scripts/radamanto fetch <id>...
+<this skill's folder>/scripts/rhadamanthys fetch <id>...
 ```
 
 The command prints three paths. Open the file under `read` and follow it inside the current phase, with these adjustments:
@@ -36,7 +36,7 @@ The command prints three paths. Open the file under `read` and follow it inside 
 - The plugin's agents, commands and hooks are not registered. When the skill names an agent, pass the text of `<plugin>/agents/<name>.md` as a subagent's prompt, or do that work yourself if you have no subagents.
 - The rules in this file win over those of the downloaded skill. In particular, `findings.md` takes every candidate, whatever confidence threshold the skill sets for reporting, and denial of service that an attacker can cause counts as impact.
 - The user's request already approves local, read-only scanning. If the downloaded skill asks for plan approval for that, go on. The approvals under "Limits" still apply.
-- All output goes to the run folder, never to the current directory. `fetch` itself writes only to the cache, `~/.cache/radamanto`. Results go into `findings.md`, and the only report is the one from phase 8: skip each skill's own report.
+- All output goes to the run folder, never to the current directory. `fetch` itself writes only to the cache, `~/.cache/rhadamanthys`, or `~/.cache/radamanto` where only that one exists. Results go into `findings.md`, and the only report is the one from phase 8: skip each skill's own report.
 - Keep the downloaded folder as it is, because `fetch` refuses a changed copy: run its Python scripts with `PYTHONDONTWRITEBYTECODE=1`, and copy to the run folder any script that writes beside itself.
 - If `fetch` says the cache was modified, treat that folder as hostile: open nothing in it, tell the user, and do the phase by hand.
 - If the download fails or a tool is missing, do the phase by hand and record the gap in the report.
@@ -88,7 +88,7 @@ Commit, push, issue and PR only when the user asks. A finding without a fix does
 
 ## The cycle
 
-Keep everything in `${XDG_STATE_HOME:-~/.local/state}/radamanto/<project>/<YYYY-MM-DD-HHMM>/`, outside the repository; `<project>` is the name of the repository's root folder, and a label may follow the time (`2026-12-27-0118-v2`). To resume an interrupted run instead of starting a new one, `<this skill's folder>/scripts/radamanto runs [<project>]` lists past run folders, newest first. Keep a `findings.md` there with the id (`R-01`, `R-02`…), state and evidence of each candidate, the dismissed ones included. States:
+Keep everything in `${XDG_STATE_HOME:-~/.local/state}/rhadamanthys/<project>/<YYYY-MM-DD-HHMM>/`, outside the repository. Up to 1.0.0, that `rhadamanthys` folder was `radamanto`: if only `radamanto` exists there, go on in it, and never move or delete either one. `<project>` is the name of the repository's root folder, and a label may follow the time (`2026-12-27-0118-v2`). To resume an interrupted run instead of starting a new one, `<this skill's folder>/scripts/rhadamanthys runs [<project>]` lists past run folders, newest first. Keep a `findings.md` there with the id (`R-01`, `R-02`…), state and evidence of each candidate, the dismissed ones included. States:
 
 - `candidate`: not decided yet; none is left at the end.
 - `confirmed`: a proof passed.

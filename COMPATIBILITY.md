@@ -15,33 +15,47 @@ What you can build on. Within a major version, the names and formats below only 
 | `deps`, `ci`, `threats` | `deps`, `ci`, `ameacas` |
 | `skill <path>` | `skill` |
 
+## The former name
+
+Up to 1.0.0 the project was called Radamanto. The old names work through the whole 1.x line, and when both are set the new one wins.
+
+| Now | Before | With both |
+|---|---|---|
+| `scripts/rhadamanthys` | `scripts/radamanto` | the same program, which signs its messages and `--version` with the name it was called by |
+| `RHADAMANTHYS_CACHE`, `RHADAMANTHYS_TIMEOUT` | `RADAMANTO_CACHE`, `RADAMANTO_TIMEOUT` | the new variable |
+| the folder `rhadamanthys`, in the cache and in the state | `radamanto`, in the same places | new files go to the new folder, and what is in the old one is still found |
+
+With only the old folder, it stays in use. The program never moves nor deletes one of these folders.
+
+In Claude Code, the command is the name of the link in `~/.claude/skills`. A link called `radamanto` still gives `/radamanto` after the update.
+
 ## The command
 
 | Command | Standard output |
 |---|---|
-| `scripts/radamanto list` | one skill per line: id, source, first 12 characters of the commit, license |
-| `scripts/radamanto fetch <id>...` | for each skill, its id on one line, then `read:`, `baseDir:` and `plugin:`, each with an absolute path |
-| `scripts/radamanto outdated` | one skill per line, with its state first: `up to date` or `outdated` (`em dia` or `desatualizada` in Portuguese). In a script, set `LC_ALL=C` |
-| `scripts/radamanto diff <id>` | a git diff, or nothing |
-| `scripts/radamanto tree <id>...` | one skill per line: hash, id |
-| `scripts/radamanto advisories <runtime>` | one advisory per line, separated by tabs: id, severity, title |
-| `scripts/radamanto advisories <id>` | the advisory, in JSON |
-| `scripts/radamanto runs` | one project per line |
-| `scripts/radamanto runs <project>` | one absolute path per line, newest run first; runs of the same minute are in the order of their names, reversed |
-| `scripts/radamanto --version` | `radamanto <version>` |
+| `scripts/rhadamanthys list` | one skill per line: id, source, first 12 characters of the commit, license |
+| `scripts/rhadamanthys fetch <id>...` | for each skill, its id on one line, then `read:`, `baseDir:` and `plugin:`, each with an absolute path |
+| `scripts/rhadamanthys outdated` | one skill per line, with its state first: `up to date` or `outdated` (`em dia` or `desatualizada` in Portuguese). In a script, set `LC_ALL=C` |
+| `scripts/rhadamanthys diff <id>` | a git diff, or nothing |
+| `scripts/rhadamanthys tree <id>...` | one skill per line: hash, id |
+| `scripts/rhadamanthys advisories <runtime>` | one advisory per line, separated by tabs: id, severity, title |
+| `scripts/rhadamanthys advisories <id>` | the advisory, in JSON |
+| `scripts/rhadamanthys runs` | one project per line |
+| `scripts/rhadamanthys runs <project>` | one absolute path per line, newest run first; runs of the same minute are in the order of their names, reversed |
+| `scripts/rhadamanthys --version` | `rhadamanthys <version>` |
 
 `fetch` and `tree` take `--all` in place of the ids. They and `outdated` print the skills in no fixed order. Notes and errors go to standard error. The exit code is 0 on success, 1 on any error, including one skill among several, and 64 for an unknown command. A command ended by a signal exits with 128 plus its number.
 
 | Variable | Use |
 |---|---|
-| `RADAMANTO_CACHE` | folder of the downloaded skills; the default is `radamanto` in `XDG_CACHE_HOME` or `~/.cache` |
-| `RADAMANTO_TIMEOUT` | limit of each network operation, in whole seconds; the default is 120 |
+| `RHADAMANTHYS_CACHE` | folder of the downloaded skills; the default is `rhadamanthys` in `XDG_CACHE_HOME` or `~/.cache` |
+| `RHADAMANTHYS_TIMEOUT` | limit of each network operation, in whole seconds; the default is 120 |
 | `XDG_STATE_HOME` | where the run folders are; the default is `~/.local/state` |
 | `LC_ALL`, `LC_MESSAGES`, `LANG` | messages in Portuguese when the first one that is set starts with `pt` |
 
 ## The run folder
 
-`<state>/radamanto/<project>/<YYYY-MM-DD-HHMM>/`, with an optional `-<label>` after the time.
+`<state>/rhadamanthys/<project>/<YYYY-MM-DD-HHMM>/`, with an optional `-<label>` after the time, or the same path in [`radamanto`](#the-former-name).
 
 | Path | What it holds |
 |---|---|
@@ -73,6 +87,7 @@ What you can build on. Within a major version, the names and formats below only 
 As tabelas acima valem para os dois idiomas. Dentro de uma versão principal, os nomes e formatos delas só ganham acréscimos: uma mudança que os quebraria mantém a forma antiga funcionando ou espera a próxima versão principal. Eles são os mesmos desde a 0.3.0. O [changelog](CHANGELOG.md) diz o que fazer em cada caso.
 
 - **Pedidos ao agente:** os nomes em inglês e em português.
+- **Nome anterior:** até a 1.0.0 o projeto se chamava Radamanto. Em toda a linha 1.x continuam valendo o `scripts/radamanto`, as variáveis `RADAMANTO_CACHE` e `RADAMANTO_TIMEOUT` e as pastas `radamanto` do cache e das execuções. Com os dois nomes presentes, o novo tem prioridade e o que está na pasta antiga continua sendo encontrado. Só com a pasta antiga, ela segue em uso. O programa nunca move nem apaga essas pastas. No Claude Code, o comando é o nome do link em `~/.claude/skills`: um link chamado `radamanto` continua dando `/radamanto`.
 - **Comando:** os subcomandos, o formato da saída padrão, as variáveis de ambiente e o código de saída: 0 no sucesso, 1 em qualquer erro, 64 para comando desconhecido e 128 mais o número do sinal quando um sinal o encerra. Avisos e erros vão para a saída de erro.
 - **Pasta da execução:** o caminho, os nomes dos arquivos, os ids, os estados e o código de saída das provas: 0 quando o ataque funciona, 1 quando é barrado, 2 quando o controle falha.
 - **`skills.json`:** os campos.
