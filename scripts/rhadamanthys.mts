@@ -357,8 +357,10 @@ function listRuns(project?: string): void {
     throw new Error(m(`a project is one folder name, not a path: ${project}`, `um projeto é o nome de uma pasta, não um caminho: ${project}`));
   }
   // Runs with the same name in both folders are two runs, unless one folder is a link to the other.
-  const dirs = stateRoots.map((root) => join(root, project)).filter(existsSync);
-  const found = dirs.filter((dir, i) => dirs.findIndex((other) => realpathSync(other) === realpathSync(dir)) === i)
+  // A folder that cannot be read stays in the list, so that read() says so instead of hiding its runs.
+  const dirs = stateRoots.map((root) => join(root, project));
+  const real = (dir: string) => { try { return realpathSync(dir); } catch { return dir; } };
+  const found = dirs.filter((dir, i) => dirs.findIndex((other) => real(other) === real(dir)) === i)
     .flatMap((dir) => runFolders(read(dir)).map((name) => ({ name, path: join(dir, name) })));
   // The sort is stable: with equal names, the new folder comes first.
   show(

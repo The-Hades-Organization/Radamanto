@@ -556,6 +556,21 @@ test("runs: only the former folder, only the new, and both", () => {
   assert.equal(run(l, ["runs", "shop"], env).stdout, `${join(current, "shop", "2026-01-03-1000")}\n${join(current, "shop", "2026-01-02-1000")}\n`);
 });
 
+test("runs says when a folder cannot be read, instead of hiding its runs", { skip: process.getuid?.() === 0 }, (t) => {
+  const l = setUp(), state = join(l.dir, "state"), env = { XDG_STATE_HOME: state }, old = join(state, "radamanto");
+  mkdirSync(join(old, "shop", "2026-01-01-1000"), { recursive: true });
+  t.after(() => chmodSync(old, 0o755));
+  chmodSync(old, 0);
+  const check = () => {
+    const { status, stdout, stderr } = run(l, ["runs", "shop"], env);
+    assert.deepEqual([status, stdout], [1, ""]);
+    assert.match(stderr, /EACCES/);
+  };
+  check();
+  mkdirSync(join(state, "rhadamanthys", "shop", "2026-01-02-1000"), { recursive: true });
+  check();
+});
+
 test("--version prints the version, even with a broken skills.json", () => {
   const l = setUp();
   write(join(l.dir, "program", "skills.json"), "{");
