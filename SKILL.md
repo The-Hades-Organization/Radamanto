@@ -59,7 +59,7 @@ If you will not read every source file in full, read [references/large-repos.md]
 | `sharp-edges` | 2, 5 | the project is a library, exposes an API or a security setting, or uses cryptography | judges design, not implementation bugs; guides for 11 languages, Rust included |
 | `insecure-defaults` | 2 | the project reads configuration or environment variables, or ships seeded accounts | a workflow you cannot run from the cache: sweep with its `references/*.json` patterns, then judge each hit by the matching `.md` |
 | `semgrep` | 2, 7 | fast static analysis, no build | needs `semgrep` and `uv`; rules vary by language |
-| `codeql` | 2, 7 | data flow across functions | needs `codeql`, `jq` and `uv`; compiled languages may need a build |
+| `codeql` | 2, 7 | data flow across functions | needs `codeql`, `jq` and `uv`; compiled languages may need a build, except Rust, which takes only `--build-mode=none`; its license covers open source code only, unless the user has GitHub Advanced Security |
 | `supply-chain-risk-auditor` | 2 | npm, PyPI or Go dependencies | needs `uv`; covers no other ecosystem (see `references/stacks.md`) |
 | `ci-cd-security` | 2 | there is a `.github/workflows/` | GitHub Actions only |
 | `security-threat-model` | 1 | the request is a threat model, or the system has several trust boundaries | stops to ask the user |
@@ -111,6 +111,8 @@ Read [references/stacks.md](references/stacks.md) and identify every stack from 
 ### 2. Hunt
 
 Combine three sources: reading the code from each entry point to the sensitive point, static analysis, and a dependency audit. Look too for what tools miss: absent authorization, business logic, races, state that stays valid after it is revoked. Check for secrets in the files and in the git history.
+
+A tool that reports nothing about a file has not cleared it: follow the entry points by reading, whatever the tools found.
 
 **Done when:** each entry point from phase 1 was followed, or is recorded as not covered, with the reason.
 
