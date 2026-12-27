@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Both READMEs have a first run, the states of a finding, the limits, what was tested and measured with the numbers, the compatibility of 1.x, and a link to `SECURITY.md`. The skill and the scripts did not change.
+
 ## [1.2.0] - 2026-12-27
 
 The agent now writes its own list of candidates before it opens a guide or runs a tool, and has guides for secrets, fuzzing, chains, mobile apps, real environments and disclosure. Every command, format and name of 1.1.0 still works, `radamanto` included.
