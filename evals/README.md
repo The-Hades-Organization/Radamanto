@@ -35,3 +35,20 @@ CI checks the projects and the scorer, and calls no model: each flaw that can ru
 - Two runs of the same version also differ. With one run for each project, a difference of one or two findings says nothing.
 - A project that both versions solve completely cannot show an improvement. It can still show a loss.
 - Whoever changes the skill knows the answers. Do not write into the skill what only helps with these projects.
+
+## Results
+
+27 December 2026. One run for each project and version, six in all, with the same model (Claude Opus) and the same prompt, on `audit --analysis-only`. "Draft" is the method being written for the next version, not released.
+
+| Project | Found, 1.0.0 | Found, draft | False positives, 1.0.0 | False positives, draft |
+|---|---|---|---|---|
+| `notes-api` | 6 of 6 | 4 of 6 | 0 of 3 | 0 of 3 |
+| `docs-tools` | 4 of 4 | 3 of 4 | 0 of 3 | 0 of 3 |
+| `field-agent` | 3 of 3 | 3 of 3 | 0 of 4 | 0 of 4 |
+| All | 13 of 13 | 10 of 13 | 0 of 10 | 0 of 10 |
+
+- **There is no sign that the draft finds more, and it may find less.** One run for each case cannot tell the two apart from chance.
+- Both found the ten planted flaws, so on those this set cannot show an improvement.
+- The three the draft missed are the ones nobody planted: `crash-by-address`, `files-of-a-removed-note` and `crash-by-type`. They came into the key because the runs of 1.0.0 found them, which favors 1.0.0.
+- **The proofs are not comparable.** A safety filter of the model's provider stopped the 1.0.0 runs of `notes-api` and `docs-tools` before the proofs, so only what was found is counted. The draft run of `field-agent` was cut short after its findings were written.
+- The hunting phase of the draft changed after these runs, because of the three misses. That change was not measured.
