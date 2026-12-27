@@ -13,7 +13,7 @@ A Radamanto é uma skill de segurança para agentes de código. Ela leva um repo
 
 Duas regras sustentam tudo. Um achado só vale com prova, e uma correção só vale quando o mesmo ataque, repetido, falha.
 
-[Site](https://radamanto-hades.vercel.app/pt-br/) · [A skill](SKILL.md) · [Stacks](references/stacks.md) · [Exploração](references/exploitation.md) · [Modelo de relatório](references/report.pt-BR.md) · [Changelog](CHANGELOG.md) · [Como contribuir](CONTRIBUTING.md#contribuindo-com-a-radamanto)
+[Site](https://radamanto-hades.vercel.app/pt-br/) · [A skill](SKILL.md) · [Stacks](references/stacks.md) · [Exploração](references/exploitation.md) · [Modelo de relatório](references/report.pt-BR.md) · [Compatibilidade](COMPATIBILITY.md#compatibilidade) · [Changelog](CHANGELOG.md) · [Como contribuir](CONTRIBUTING.md#contribuindo-com-a-radamanto)
 
 > [!NOTE]
 > A Radamanto ainda não chegou à 1.0. O ciclo rodou de ponta a ponta em dois projetos pequenos de teste, um em Rust e um em Perl. Num projeto grande em Rust, rodou só a análise, então corrigir e atacar de novo ainda não foram testados nesse porte. Ela também não foi testada com CodeQL ou Strix. Os scripts são testados só no Linux, não no macOS. As instruções foram revisadas depois de cada execução.
@@ -40,7 +40,7 @@ Na pasta que você clonou, baixe as tags, liste, leia no changelog da que você 
 
 ```sh
 git fetch --tags
-git tag --sort=-v:refname
+git -c versionsort.suffix=- tag --sort=-v:refname
 git show <tag>:CHANGELOG.md
 git checkout <tag>
 scripts/radamanto --version

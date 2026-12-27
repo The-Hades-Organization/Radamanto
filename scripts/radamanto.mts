@@ -342,7 +342,7 @@ function listRuns(project?: string): void {
   );
 }
 
-const help = () => m(`usage: radamanto <command>
+export const help = () => m(`usage: radamanto <command>
   list              list the skills, their source, pinned commit and license
   fetch <id>...     download at the pinned commit and print the paths (--all for all)
   outdated          tell which ones changed upstream
