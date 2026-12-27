@@ -17,7 +17,7 @@ Release candidate of 1.0, to be used for real before it is called stable. The co
 - **If you already installed it:** check out the tag; there is nothing else to do. To go back, check out `v0.3.0`: run folders and downloaded skills work in both.
 - What a run did not check opens the next run of the same project, and what two runs left comes first of all. The report says for how many runs each gap has been open.
 - Both READMEs say where Radamanto has been used, and what was not tested: Strix, agents of other vendors, and macOS. A run with Strix, which 0.3.0 asked for, is no longer a condition for 1.0.
-- `SECURITY.md` has one private way to report a flaw, the form on GitHub.
+- `SECURITY.md` has one private way to report a flaw, the form on GitHub, and says what to do if it is not available.
 
 ## [0.3.0] - 2026-12-27
 

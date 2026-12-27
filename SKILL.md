@@ -108,7 +108,7 @@ Read [references/stacks.md](references/stacks.md) and identify every stack from 
 
 **Done when:** each stack has a chosen tool or a recorded gap, each entry point is listed, and the test result before any change is recorded.
 
-If the project was audited before, read the coverage of the last report. What it says was not checked opens phase 2 of this run, before anything new. If an item was already open in the run before that one, it comes first of all, and leaving it again takes a new attempt, recorded with what stopped it.
+In an audit, with or without fixes, or in a run on a new version, check if the project was audited before, and read the coverage of the last report of one of those routes. What it says was not checked opens the reading of phase 2, before any new code. A review of a change stays within the change. If an item was already open in the run before that one, it comes first of all, and leaving it again takes a new attempt, recorded with what stopped it.
 
 ### 2. Hunt
 

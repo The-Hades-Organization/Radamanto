@@ -44,6 +44,8 @@ if (!release.startsWith(`## [${version}] - `) || !/ - \d{4}-\d\d-\d\d$/.test(rel
   bad.push(`CHANGELOG.md: expected "## [${version}] - <YYYY-MM-DD>" as the last release, found "${release}"`);
 }
 for (const file of ["README.md", "README.pt-BR.md"]) {
+  const candidate = read(file).match(/\d+\.\d+\.\d+-rc\.\d+/g)?.find((name) => name !== version);
+  if (candidate) bad.push(`${file}: names the candidate ${candidate}, and the version is ${version}`);
   const tags = Array.from(read(file).matchAll(/^git clone (?:--branch v(\S+))?/gm), (match) => match[1]);
   if (!tags.length || tags.some((tag) => tag !== stable)) bad.push(`${file}: the install command is not for v${stable}`);
 }
