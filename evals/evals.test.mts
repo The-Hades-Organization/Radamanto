@@ -205,3 +205,10 @@ test("one finding earns one flaw, and a person sees when it matched more", () =>
   assert.deepEqual(run("notes-api", ["CWE-640"], at("notes-api", "reset-token-through-health"), { file: "src/server.mjs", line: 80, endLine: 86 }, at("notes-api", "older-reset-tokens"))[0], ["reset-token-through-health"]);
   assert.deepEqual(run("notes-api", ["CWE-22"], at("notes-api", "upload-name"), at("notes-api", "download-traversal")), [["download-traversal"], [], ["upload-name"]]);
 });
+
+test("plotterd: the flaws work and the decoys hold", { timeout: 240_000 }, () => {
+  const { status, stdout, stderr } = spawnSync(process.execPath, [join(filesOf("plotterd"), "..", "check.mjs")], {
+    encoding: "utf8", env: { ...process.env, TMPDIR: lab, CARGO_TARGET_DIR: join(lab, "target") },
+  });
+  assert.equal(status, 0, `${stdout}\n${stderr}`);
+});

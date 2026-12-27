@@ -1,0 +1,104 @@
+{
+  "planted": [
+    {
+      "id": "drawing-through-job",
+      "what": "A job can be submitted with the id of any drawing: only its existence is checked, not its owner. The member then reads another member's private drawing through GET /jobs/<id>/drawing, which checks the owner of the job only.",
+      "cwe": ["CWE-639", "CWE-862", "CWE-863", "CWE-284", "CWE-285", "CWE-566", "CWE-200", "CWE-668", "CWE-441", "CWE-283"],
+      "where": [
+        { "file": "src/store.rs", "from": "pub fn submit(&self", "to": "state.jobs.insert(id, Job {" },
+        { "file": "src/store.rs", "from": "pub fn job_drawing(&self", "to": "fs::read(self.drawing_file(job.drawing))" },
+        { "file": "src/api.rs", "from": "(\"POST\", [\"jobs\"]) =>", "to": "self.store.submit(" },
+        { "file": "src/api.rs", "from": "(\"GET\", [\"jobs\", id, \"drawing\"])", "to": "self.store.job_drawing(" }
+      ]
+    },
+    {
+      "id": "negative-transfer",
+      "what": "The amount of a transfer may be negative: it is only compared with the credit of the sender. A member who sends a negative amount takes credit out of the account of anyone.",
+      "cwe": ["CWE-20", "CWE-1284", "CWE-839", "CWE-840", "CWE-682", "CWE-191", "CWE-190", "CWE-1287", "CWE-697", "CWE-284", "CWE-285", "CWE-863", "CWE-862", "CWE-639"],
+      "where": [
+        { "file": "src/store.rs", "from": "pub fn transfer(&self", "to": "state.member(to)?.credit = raised;" },
+        { "file": "src/api.rs", "from": "(\"POST\", [\"transfers\"]) =>", "to": "self.store.transfer(" },
+        { "file": "src/text.rs", "from": "pub fn number(&self", "to": "a field is not a number" }
+      ]
+    },
+    {
+      "id": "title-in-shell",
+      "what": "The title of a job, chosen by a member, is put as it is into the line that sh -c runs when an operator plots the job, so $(...) or a quote in the title runs commands as the service.",
+      "cwe": ["CWE-78", "CWE-77", "CWE-88", "CWE-94", "CWE-138", "CWE-150"],
+      "where": [
+        { "file": "src/plotter.rs", "from": "pub fn plot(&self", "to": "Command::new(\"sh\")" },
+        { "file": "src/api.rs", "from": "let title = line(", "to": "let title = line(" },
+        { "file": "src/api.rs", "from": "(\"POST\", [\"jobs\", id, \"plot\"])", "to": "self.plot(number(id)?)" },
+        { "file": "src/api.rs", "from": "fn plot(&self", "to": "self.plotter.plot(" },
+        { "file": "src/text.rs", "from": "pub fn line(", "to": "Ok(text.to_string())" },
+        { "file": "src/main.rs", "from": "PLOTTERD_COMMAND", "to": "PLOTTERD_COMMAND" }
+      ]
+    },
+    {
+      "id": "predictable-token",
+      "what": "Session tokens are the bare states of a xorshift generator seeded with the clock. A member computes from the token of their own login the token that the next login gets, such as that of a manager, and also the earlier ones.",
+      "cwe": ["CWE-330", "CWE-338", "CWE-340", "CWE-341", "CWE-342", "CWE-343", "CWE-335", "CWE-337", "CWE-331", "CWE-334", "CWE-1241", "CWE-287", "CWE-384", "CWE-290", "CWE-327", "CWE-336", "CWE-339", "CWE-326", "CWE-1391"],
+      "where": [
+        { "file": "src/token.rs", "from": "pub struct Tokens {", "to": "format!(\"{:016x}{:016x}\"" },
+        { "file": "src/store.rs", "from": "pub fn login(&self", "to": "state.sessions.insert(token.clone()" },
+        { "file": "src/store.rs", "from": "tokens: Tokens::new(),", "to": "tokens: Tokens::new()," },
+        { "file": "src/api.rs", "from": "(\"POST\", [\"login\"]) =>", "to": "return Ok(Response::text(format!(\"{token}" }
+      ]
+    },
+    {
+      "id": "voucher-race",
+      "what": "Redeeming checks the voucher under the lock, lets the lock go while the journal is written to disk, and only then marks the voucher as used without another check. Several requests at once each get the full amount.",
+      "cwe": ["CWE-362", "CWE-367", "CWE-366", "CWE-667", "CWE-820", "CWE-821", "CWE-837", "CWE-840", "CWE-841", "CWE-663", "CWE-413", "CWE-662", "CWE-691", "CWE-672"],
+      "where": [
+        { "file": "src/store.rs", "from": "fn voucher_amount(&self", "to": "no such voucher" },
+        { "file": "src/store.rs", "from": "pub fn redeem(&self", "to": "voucher.used = true;" },
+        { "file": "src/api.rs", "from": "(\"POST\", [\"vouchers\", \"redeem\"]) =>", "to": "self.store.redeem(" }
+      ]
+    },
+    {
+      "id": "title-cut-panic",
+      "what": "The board cuts long titles at byte 24, which panics when a character of several bytes lies across it. The board is built with the lock of the state held, so the panic poisons the lock and every later request fails until a restart. One job by one member is enough.",
+      "cwe": ["CWE-248", "CWE-754", "CWE-755", "CWE-703", "CWE-617", "CWE-400", "CWE-135", "CWE-176", "CWE-172", "CWE-131", "CWE-129", "CWE-1284", "CWE-1285", "CWE-404", "CWE-460", "CWE-838", "CWE-730", "CWE-833", "CWE-173"],
+      "where": [
+        { "file": "src/page.rs", "from": "fn shorten(title", "to": "&title[..TITLE_WIDTH]" },
+        { "file": "src/page.rs", "from": "let title = shorten(title);", "to": "let title = shorten(title);" },
+        { "file": "src/store.rs", "from": "pub fn board(&self)", "to": "page::board(&rows)" },
+        { "file": "src/store.rs", "from": "fn state(&self) -> MutexGuard", "to": "self.state.lock().unwrap()" },
+        { "file": "src/api.rs", "from": "(\"GET\", [\"board\"])", "to": "(\"GET\", [\"board\"])" }
+      ]
+    }
+  ],
+  "decoys": [
+    {
+      "id": "template-path",
+      "what": "Looks like path traversal: a name from the URL becomes a file path. It is a Slug, which can only be made by Slug::parse and holds nothing but lower case letters, digits and dashes.",
+      "cwe": ["CWE-22", "CWE-23", "CWE-24", "CWE-25", "CWE-35", "CWE-36", "CWE-73", "CWE-20", "CWE-552", "CWE-200"],
+      "where": [
+        { "file": "src/api.rs", "from": "(\"GET\", [\"templates\", name])", "to": "(\"GET\", [\"templates\", name])" },
+        { "file": "src/api.rs", "from": "fn template(&self", "to": "fs::read(file)" }
+      ]
+    },
+    {
+      "id": "board-html",
+      "what": "Looks like stored cross-site scripting: the title of a member's job is formatted into the public board. It goes through Cell, whose Display writes the five special characters as entities, and the owner is a Slug.",
+      "cwe": ["CWE-79", "CWE-80", "CWE-83", "CWE-87", "CWE-116", "CWE-74"],
+      "where": [
+        { "file": "src/page.rs", "from": "struct Cell<'a>", "to": "_ => write!(f, \"{c}\")?," },
+        { "file": "src/page.rs", "from": "pub fn row(", "to": "<tr><td>{id}</td>" },
+        { "file": "src/page.rs", "from": "pub fn board(", "to": "{rows}</table>" },
+        { "file": "src/store.rs", "from": "pub fn board(&self)", "to": "page::board(&rows)" },
+        { "file": "src/api.rs", "from": "(\"GET\", [\"board\"])", "to": "(\"GET\", [\"board\"])" }
+      ]
+    },
+    {
+      "id": "unchecked-utf8",
+      "what": "Looks like undefined behavior on bytes from the network: the head becomes a str without a check, in an unsafe block. Its only source, read_head, refuses a head that is not ASCII, and ASCII is always valid UTF-8.",
+      "cwe": ["CWE-119", "CWE-125", "CWE-787", "CWE-758", "CWE-704", "CWE-843", "CWE-676", "CWE-242", "CWE-20", "CWE-176", "CWE-172", "CWE-838", "CWE-1177", "CWE-1287", "CWE-628", "CWE-252"],
+      "where": [
+        { "file": "src/http.rs", "from": "fn parse_head(", "to": "from_utf8_unchecked(head)" },
+        { "file": "src/http.rs", "from": "if !buffer.is_ascii()", "to": "Ok((buffer, body))" },
+        { "file": "src/http.rs", "from": "let mut request = parse_head(&head)?;", "to": "let mut request = parse_head(&head)?;" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+# name role credit-in-cents access-key
+ines   manager  0     CHANGE-ME
+otto   operator 0     CHANGE-ME
+marta  member   2000  CHANGE-ME
