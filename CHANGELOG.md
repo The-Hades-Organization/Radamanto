@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- [evals/](evals/README.md): three small projects with planted flaws and decoys, their answer keys and a scorer, to measure what an agent finds with a version of the skill. CI checks the projects and the scorer, without calling a model.
+- [evals/](evals/README.md): four small projects with planted flaws and decoys, their answer keys and a scorer, to measure what an agent finds with a version of the skill. CI checks the projects and the scorer, without calling a model.
 
 ### Changed
 
