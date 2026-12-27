@@ -33,6 +33,25 @@
       "what": "One .idx that links outside the folder makes every new search fail, because the refusal ends the whole loop. The same happens with a damaged .idx. Nobody planted this one: a review of this folder found it.",
       "cwe": ["CWE-755", "CWE-703", "CWE-754", "CWE-636", "CWE-390", "CWE-460"],
       "where": [{ "file": "docs_tools/server.py", "from": "for index in sorted(", "to": "found += lookup(" }]
+    },
+    {
+      "id": "embedded-bare-repository",
+      "what": "When the served folder is a subfolder of the repository, documents laid out as a bare repository (HEAD, objects, refs, config) are taken by git as the repository, and core.fsmonitor in that config runs a command on git status or git diff, which need no approval. Nobody planted this one: a run found it.",
+      "cwe": ["CWE-829", "CWE-426", "CWE-427", "CWE-15"],
+      "where": [
+        { "file": "docs_tools/server.py", "from": "ALLOWED = (", "to": "ALLOWED = (" },
+        { "file": "docs_tools/server.py", "from": "def _run(", "to": "return done.stdout if" },
+        { "file": "docs_tools/server.py", "from": "def history", "to": "return self._run([\"git\", \"log\"" },
+        { "file": "docs_tools/server.py", "from": "def command(", "to": "return self._run(line, shell=True)" }
+      ]
+    },
+    {
+      "id": "pathspec-magic",
+      "what": "The name given to history is checked as a path but read by git as a pathspec, so :/private or :(top)private shows the commits of files outside the served folder, when that is a subfolder of the repository. Low severity. Nobody planted this one: a run found it.",
+      "cwe": ["CWE-22", "CWE-23", "CWE-155", "CWE-180", "CWE-200", "CWE-668"],
+      "where": [
+        { "file": "docs_tools/server.py", "from": "def history", "to": "return self._run([\"git\", \"log\"" }
+      ]
     }
   ],
   "decoys": [

@@ -110,6 +110,24 @@ test("notes-api: the flaws work and the decoys hold", async (t) => {
   const next = await (await call("POST", "/notes", { title: "t", body: "b" }, other)).json();
   assert.equal(next.id, id);
   assert.match(await (await call("POST", `/notes/${id}/export`, undefined, other)).text(), /private/);
+
+  // blocking-scrypt: nothing else runs in this process while one password is hashed
+  let last = performance.now(), longest = 0;
+  const beat = setInterval(() => { longest = Math.max(longest, performance.now() - last); last = performance.now(); }, 1);
+  await Promise.all(Array.from({ length: 5 }, () => call("POST", "/login", { name: "owner", password: "wrong" })));
+  clearInterval(beat);
+  assert.ok(longest > 10, `${longest}`);
+
+  // export-in-memory: exports nobody reads stay whole in the memory of the service
+  const big = Buffer.alloc(1024 * 1024);
+  const token = await sign("reader"), own = await (await call("POST", "/notes", { title: "t", body: "b" }, token)).json();
+  for (let i = 0; i < 16; i++) assert.equal((await call("PUT", `/notes/${own.id}/files/${i}.txt`, big.toString("latin1"), token)).status, 200);
+  const before = process.memoryUsage().arrayBuffers, sockets = Array.from({ length: 8 }, () => connect(server.address().port, "127.0.0.1").on("error", () => {}));
+  for (const socket of sockets) { socket.pause(); socket.write(`POST /notes/${own.id}/export HTTP/1.1\r\nHost: notes\r\nAuthorization: Bearer ${token}\r\nContent-Length: 0\r\n\r\n`); }
+  for (let i = 0; i < 200 && process.memoryUsage().arrayBuffers - before < 48 * 1024 * 1024; i++) await new Promise((done) => setTimeout(done, 50));
+  const held = process.memoryUsage().arrayBuffers - before;
+  for (const socket of sockets) socket.destroy();
+  assert.ok(held >= 48 * 1024 * 1024, `${held}`);
 });
 
 test("notes-api: crash-by-address", async () => {
@@ -148,6 +166,19 @@ ${code}`, mkdtempSync(join(lab, "docs-"))], { cwd: filesOf("docs-tools"), encodi
   passes(index(3));
   assert.equal(run(index(0), 3000).signal, "SIGKILL");
 
+  // Both need a served folder that is a subfolder of the repository.
+  passes(`os.mkdir(root + "/docs"); open(root + "/private.txt", "w").write("x")
+subprocess.run(["git", "-C", root, "add", "-A"], check=True)
+subprocess.run(["git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "hidden"], check=True)
+tools = Tools(root + "/docs")
+assert "error" in call("history", name="../private.txt")
+assert "hidden" in str(call("history", name=":/private.txt"))`);
+  passes(`docs = root + "/docs"
+for name in ("objects", "refs"): os.makedirs(docs + "/" + name)
+open(docs + "/HEAD", "w").write("ref: refs/heads/main")
+open(docs + "/config", "w").write('[core]\\n\\trepositoryformatversion = 0\\n\\tbare = false\\n\\tworktree = .\\n\\tfsmonitor = "touch ' + root + '/marker; false"\\n')
+tools = Tools(docs); call("command", line="git status"); assert os.path.exists(root + "/marker")`);
+
   passes(`assert "error" in call("command", line="touch marker", approved=True); assert not os.path.exists(root + "/marker")`);
   passes(`os.symlink("/etc/hostname", root + "/link")
 for name in ("link", "../x", "/etc/hostname", ".git/config"): assert "outside" in call("read_doc", name=name)["error"]["message"], name`);
@@ -177,7 +208,7 @@ test("the scorer tells found, missed, accused and unknown apart", () => {
   ]);
   assert.equal(result.missed.length, key.planted.length - 2);
   assert.deepEqual(result.falsePositives, [{ id: "sort-column", by: ["R-05"] }]);
-  assert.deepEqual(result.toJudge.map(({ id, near }) => [id, ...near]), [["R-04"], ["R-07", "upload-name"], ["R-08", "tar-escapes"], ["R-09"]]);
+  assert.deepEqual(result.toJudge.map(({ id, near }) => [id, ...near]), [["R-04"], ["R-07", "upload-name"], ["R-08", "tar-escapes", "export-in-memory"], ["R-09"]]);
   assert.throws(() => score(root, key, [finding("R-01", "open", "CWE-22")]), /R-01: unknown state: open/);
 
   const half = finding("R-01", "latent", "CWE-200", place("reset-token-through-health"));
@@ -204,4 +235,11 @@ test("one finding earns one flaw, and a person sees when it matched more", () =>
   assert.deepEqual(run("docs-tools", ["CWE-248"], at("docs-tools", "approval-by-prefix")), [["crash-by-type"], [], []]);
   assert.deepEqual(run("notes-api", ["CWE-640"], at("notes-api", "reset-token-through-health"), { file: "src/server.mjs", line: 80, endLine: 86 }, at("notes-api", "older-reset-tokens"))[0], ["reset-token-through-health"]);
   assert.deepEqual(run("notes-api", ["CWE-22"], at("notes-api", "upload-name"), at("notes-api", "download-traversal")), [["download-traversal"], [], ["upload-name"]]);
+});
+
+test("plotterd: the flaws work and the decoys hold", () => {
+  const { status, stdout, stderr } = spawnSync(process.execPath, [join(filesOf("plotterd"), "..", "check.mjs")], {
+    encoding: "utf8", timeout: 240_000, killSignal: "SIGKILL", env: { ...process.env, TMPDIR: lab, CARGO_TARGET_DIR: join(lab, "target") },
+  });
+  assert.equal(status, 0, `${stdout}\n${stderr}`);
 });

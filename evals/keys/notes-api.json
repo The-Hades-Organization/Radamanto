@@ -70,6 +70,25 @@
       "what": "The answer to a download that does not exist has the path of the data folder. Low severity. Nobody planted this one: a run found it.",
       "cwe": ["CWE-209", "CWE-200", "CWE-497", "CWE-550"],
       "where": [{ "file": "src/server.mjs", "from": "const status = error.status ??", "to": "response.end(JSON.stringify({ error" }]
+    },
+    {
+      "id": "blocking-scrypt",
+      "what": "scryptSync hashes passwords on the only thread, on routes open to anyone, so a few dozen small sign-ups or logins a second stop the service for everybody. Nobody planted this one: a run found it.",
+      "cwe": ["CWE-400", "CWE-770", "CWE-405", "CWE-1322", "CWE-834"],
+      "where": [
+        { "file": "src/store.mjs", "from": "const digest = (password, salt)", "to": "const digest = (password, salt)" },
+        { "file": "src/store.mjs", "from": "addAccount(name, password)", "to": "return timingSafeEqual(" },
+        { "file": "src/server.mjs", "from": "[\"POST\", /^\\/accounts$/", "to": "return { token: store.addSession(" }
+      ]
+    },
+    {
+      "id": "export-in-memory",
+      "what": "An export holds the whole tar in memory, up to 64 MB, until the client has read it, with no limit of simultaneous exports. Some dozens of small requests by one account exhaust the memory. Nobody planted this one: a run found it.",
+      "cwe": ["CWE-770", "CWE-400", "CWE-789", "CWE-405"],
+      "where": [
+        { "file": "src/files.mjs", "from": "export async function exportTar", "to": "return stdout" },
+        { "file": "src/server.mjs", "from": "[\"POST\", /^\\/notes\\/(\\d+)\\/export$/", "to": "exportTar(dataDir, owned(" }
+      ]
     }
   ],
   "decoys": [

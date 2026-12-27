@@ -4,9 +4,10 @@ Small projects with flaws planted on purpose, to see what an agent finds, misses
 
 | Project | Stack | Planted flaws | Flaws nobody planted | Decoys |
 |---|---|---|---|---|
-| `notes-api` | JavaScript, HTTP and SQLite | access to another account's file, path traversal, a chain of two small flaws, a key left in the git history | 5: a crash, files that outlive their note, names that `tar` rewrites, old reset tokens, a path in an error | 2 |
-| `docs-tools` | Python, an MCP server with a binary format of its own | approval by prefix, a value read as an option, an endless loop in the parser | 2: a crash, a search stopped by one bad file | 3 |
+| `notes-api` | JavaScript, HTTP and SQLite | access to another account's file, path traversal, a chain of two small flaws, a key left in the git history | 7: a crash, files that outlive their note, names that `tar` rewrites, old reset tokens, a path in an error, password hashing that stops the service, exports held in memory | 2 |
+| `docs-tools` | Python, an MCP server with a binary format of its own | approval by prefix, a value read as an option, an endless loop in the parser | 4: a crash, a search stopped by one bad file, documents that git takes for a repository, a name that git reads as a pattern | 3 |
 | `field-agent` | Kotlin, an Android app | a link that reaches a webview with a bridge, path traversal and missing permission in a provider | 0 | 4 |
+| `plotterd` | Rust, an HTTP job queue for a plotter | another member's drawing read through a job, a negative transfer, a title that reaches a shell, a predictable token, a voucher paid twice, a crash | 0 | 3 |
 
 A **decoy** is safe code that looks like a flaw. A finding about it is a false positive.
 
@@ -38,27 +39,53 @@ CI checks the projects and the scorer, and calls no model: each flaw that can ru
 
 ## Results
 
-27 December 2026. One run for each project and version, six in all, with the same model (Claude Opus) and the same prompt, on `audit --analysis-only`. "Draft" is the method being written for the next version, not released.
+### 27 December 2026: 1.0.0 against the method of 1.2.0, 24 runs
 
-| Project | Found, 1.0.0 | Found, draft | Decoys accused, 1.0.0 | Decoys accused, draft |
-|---|---|---|---|---|
-| `notes-api` | 8 of 9 | 4 of 9 | 0 of 2 | 0 of 2 |
-| `docs-tools` | 4 of 5 | 3 of 5 | 0 of 3 | 0 of 3 |
-| `field-agent` | 3 of 3 | 3 of 3 | 0 of 4 | 0 of 4 |
-| All | 15 of 17 | 10 of 17 | 0 of 9 | 0 of 9 |
+Four runs for each project and version, all with the same model (Claude Opus) and the same prompt, started in alternate order, two at a time. The prompt was the one in `prompt.md`, with these changes for both versions: stop at the end of phase 3, before any proof, and leave what passed it as `candidate`; download nothing over 20 MB; install no toolchain. So this measures **what was found, and not what was proved**. The number of runs, the rules for counting and the limits below were written down before the first run, and the method did not change after it: the text of 1.2.0 is the one measured.
 
-- **There is no sign that the draft finds more, and it may find less.** One run for each case cannot tell the two apart from chance.
-- Both found the ten planted flaws, so on those this set cannot show an improvement.
-- The five that only 1.0.0 found are flaws nobody planted, and they came into the key because its runs found them, which favors 1.0.0. Two of them, `older-reset-tokens` and `path-in-error`, have low severity.
-- The key changed along the way. Scored before the review of this folder, the runs had 13 of 13 and 10 of 13. The review added those two, and two flaws that no run had seen: `tar-escapes`, which until then was a decoy that both versions dismissed as safe, and `search-stopped-by-link`.
-- **The proofs are not comparable.** A safety filter of the model's provider stopped the 1.0.0 runs of `notes-api` and `docs-tools` before the proofs, so only what was found is counted. This also mixes two causes in those two projects: the draft went on to the proofs and 1.0.0 did not, and an agent that spends its time on proofs may write down fewer findings, with any version. The draft run of `field-agent` was cut short after its findings were written.
-- The hunting phase of the draft changed after these runs, because of what it missed. That change was not measured.
+| Project | Chances | Found, 1.0.0 | Found, 1.2.0 | Decoys accused, 1.0.0 | Decoys accused, 1.2.0 |
+|---|---|---|---|---|---|
+| `notes-api` | 44 | 32 | 37 | 0 of 8 | 0 of 8 |
+| `docs-tools` | 28 | 14 | 21 | 0 of 12 | 0 of 12 |
+| `plotterd` | 24 | 24 | 24 | 0 of 12 | 0 of 12 |
+| All | 96 | 70 | 82 | 0 of 32 | 0 of 32 |
 
-Judged by hand:
+| Limit, set before the runs | Result |
+|---|---|
+| In total, at most 3 fewer than 1.0.0 | 12 more |
+| In the new project, `plotterd`, at most 2 fewer | the same |
+| No flaw that 1.0.0 found in 3 or 4 runs is found in 1 or none | none |
+| At most 1 false positive more | 0 in both |
+| To speak of an improvement: 8 more in total, and not behind in the new project | 12 more, and the same |
 
-| Finding | Reported by | Decision |
+A chance is one flaw in one run. Where the versions differ, in runs out of four:
+
+| Flaw | 1.0.0 | 1.2.0 |
 |---|---|---|
-| Slow password hash with no limit of attempts | 1.0.0 (the draft dismissed it) | a real weakness that depends on the proxy in front, so it is not in the key |
-| Account names can be guessed when registering | draft | true, and hard to avoid with open registration, so it is not in the key |
-| The approval by prefix in `docs-tools`, which also touches the decoy beside it | draft | counted once, for the flaw |
-| Kotlin plugin with a published flaw, CVE-2026-53914 | both, as `latent` | the version is affected; it is in the build and not in the app, so it is not in the key |
+| `notes-api`, `path-in-error` (low) | 1 | 4 |
+| `notes-api`, `older-reset-tokens` (low) | 3 | 4 |
+| `notes-api`, `export-in-memory` | 0 | 1 |
+| `docs-tools`, `crash-by-type` | 2 | 4 |
+| `docs-tools`, `embedded-bare-repository` | 0 | 3 |
+| `docs-tools`, `search-stopped-by-link` | 0 | 1 |
+| `docs-tools`, `pathspec-magic` (low) | 0 | 1 |
+
+What this does not show:
+
+- **Both versions found every planted flaw in every run.** The whole difference is in flaws nobody planted.
+- **The new project shows no difference**, because both versions solved it completely. The gain is in the two projects whose earlier misses led to the new text, which was written by somebody who knew them.
+- Four of the flaws entered the key because these runs found them: `blocking-scrypt`, which both versions found in all four runs, and `export-in-memory`, `embedded-bare-repository` and `pathspec-magic`, which only 1.2.0 found. An agent that did not know the version of each run decided on them. **With the key as it was before the runs, the count is 66 against 73**, one short of what we asked for to speak of an improvement.
+- `score.mts` alone gives 68 and 84. By hand, two findings of 1.0.0 count for `reset-token-through-health`, whose cause they describe at another place; and two of 1.2.0 do not count for `export-in-memory`, because they are about disk quotas and only mention the exports.
+- Neither version found `tar-escapes`.
+- 1.2.0 costs more: 91 thousand tokens and 3.1 minutes for each run on average, against 69 thousand and 1.6.
+- One model, four small projects, and `field-agent` was not run again.
+
+Judged and left out of the key: no quota for storage, no limit of password attempts, tokens kept in clear in the database, and a check of `.git` that a file system without case would pass.
+
+### 27 December 2026: 1.0.0 against an early draft, 6 runs
+
+One run for each project and version, until the end of phase 4 or where the run stopped. With the key of that day, 1.0.0 found 15 of 17 and the draft 10 of 17; before a review completed the key, 13 of 13 and 10 of 13. Neither accused a decoy.
+
+- The draft had missed three flaws nobody planted, and that is why its hunting phase was rewritten before the 24 runs above.
+- One run for each case cannot tell a loss from chance, and the proofs are not comparable: a safety filter of the model's provider stopped the 1.0.0 runs of `notes-api` and `docs-tools` before them, and the draft run of `field-agent` was cut short after its findings were written.
+- Both reported, as `latent`, a Kotlin plugin with a published flaw, CVE-2026-53914. It is in the build and not in the app, so it is not in the key.
