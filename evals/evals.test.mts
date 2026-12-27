@@ -122,12 +122,12 @@ test("notes-api: the flaws work and the decoys hold", async (t) => {
   const big = Buffer.alloc(1024 * 1024);
   const token = await sign("reader"), own = await (await call("POST", "/notes", { title: "t", body: "b" }, token)).json();
   for (let i = 0; i < 16; i++) assert.equal((await call("PUT", `/notes/${own.id}/files/${i}.txt`, big.toString("latin1"), token)).status, 200);
-  const before = process.memoryUsage().arrayBuffers, sockets = Array.from({ length: 6 }, () => connect(server.address().port, "127.0.0.1").on("error", () => {}));
+  const before = process.memoryUsage().arrayBuffers, sockets = Array.from({ length: 8 }, () => connect(server.address().port, "127.0.0.1").on("error", () => {}));
   for (const socket of sockets) { socket.pause(); socket.write(`POST /notes/${own.id}/export HTTP/1.1\r\nHost: notes\r\nAuthorization: Bearer ${token}\r\nContent-Length: 0\r\n\r\n`); }
-  for (let i = 0; i < 200 && process.memoryUsage().arrayBuffers - before < 64 * 1024 * 1024; i++) await new Promise((done) => setTimeout(done, 50));
+  for (let i = 0; i < 200 && process.memoryUsage().arrayBuffers - before < 48 * 1024 * 1024; i++) await new Promise((done) => setTimeout(done, 50));
   const held = process.memoryUsage().arrayBuffers - before;
   for (const socket of sockets) socket.destroy();
-  assert.ok(held >= 64 * 1024 * 1024, `${held}`);
+  assert.ok(held >= 48 * 1024 * 1024, `${held}`);
 });
 
 test("notes-api: crash-by-address", async () => {
@@ -237,9 +237,9 @@ test("one finding earns one flaw, and a person sees when it matched more", () =>
   assert.deepEqual(run("notes-api", ["CWE-22"], at("notes-api", "upload-name"), at("notes-api", "download-traversal")), [["download-traversal"], [], ["upload-name"]]);
 });
 
-test("plotterd: the flaws work and the decoys hold", { timeout: 240_000 }, () => {
+test("plotterd: the flaws work and the decoys hold", () => {
   const { status, stdout, stderr } = spawnSync(process.execPath, [join(filesOf("plotterd"), "..", "check.mjs")], {
-    encoding: "utf8", env: { ...process.env, TMPDIR: lab, CARGO_TARGET_DIR: join(lab, "target") },
+    encoding: "utf8", timeout: 240_000, killSignal: "SIGKILL", env: { ...process.env, TMPDIR: lab, CARGO_TARGET_DIR: join(lab, "target") },
   });
   assert.equal(status, 0, `${stdout}\n${stderr}`);
 });

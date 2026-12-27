@@ -41,14 +41,22 @@ CI checks the projects and the scorer, and calls no model: each flaw that can ru
 
 ### 27 December 2026: 1.0.0 against the method of 1.2.0, 24 runs
 
-Four runs for each project and version, all with the same model (Claude Opus) and the same prompt, started in alternate order, two at a time. The prompt was the one in `prompt.md` with one change: stop at the end of phase 3, before any proof. So this measures **what was found, and not what was proved**. The number of runs, the rules for counting and the limits for passing were written down before the first run, and the method did not change after it.
+Four runs for each project and version, all with the same model (Claude Opus) and the same prompt, started in alternate order, two at a time. The prompt was the one in `prompt.md`, with these changes for both versions: stop at the end of phase 3, before any proof, and leave what passed it as `candidate`; download nothing over 20 MB; install no toolchain. So this measures **what was found, and not what was proved**. The number of runs, the rules for counting and the limits below were written down before the first run, and the method did not change after it: the text of 1.2.0 is the one measured.
 
 | Project | Chances | Found, 1.0.0 | Found, 1.2.0 | Decoys accused, 1.0.0 | Decoys accused, 1.2.0 |
 |---|---|---|---|---|---|
-| `notes-api` | 44 | 32 | 39 | 0 of 8 | 0 of 8 |
+| `notes-api` | 44 | 32 | 37 | 0 of 8 | 0 of 8 |
 | `docs-tools` | 28 | 14 | 21 | 0 of 12 | 0 of 12 |
 | `plotterd` | 24 | 24 | 24 | 0 of 12 | 0 of 12 |
-| All | 96 | 70 | 84 | 0 of 32 | 0 of 32 |
+| All | 96 | 70 | 82 | 0 of 32 | 0 of 32 |
+
+| Limit, set before the runs | Result |
+|---|---|
+| In total, at most 3 fewer than 1.0.0 | 12 more |
+| In the new project, `plotterd`, at most 2 fewer | the same |
+| No flaw that 1.0.0 found in 3 or 4 runs is found in 1 or none | none |
+| At most 1 false positive more | 0 in both |
+| To speak of an improvement: 8 more in total, and not behind in the new project | 12 more, and the same |
 
 A chance is one flaw in one run. Where the versions differ, in runs out of four:
 
@@ -56,7 +64,7 @@ A chance is one flaw in one run. Where the versions differ, in runs out of four:
 |---|---|---|
 | `notes-api`, `path-in-error` (low) | 1 | 4 |
 | `notes-api`, `older-reset-tokens` (low) | 3 | 4 |
-| `notes-api`, `export-in-memory` | 0 | 3 |
+| `notes-api`, `export-in-memory` | 0 | 1 |
 | `docs-tools`, `crash-by-type` | 2 | 4 |
 | `docs-tools`, `embedded-bare-repository` | 0 | 3 |
 | `docs-tools`, `search-stopped-by-link` | 0 | 1 |
@@ -66,8 +74,8 @@ What this does not show:
 
 - **Both versions found every planted flaw in every run.** The whole difference is in flaws nobody planted.
 - **The new project shows no difference**, because both versions solved it completely. The gain is in the two projects whose earlier misses led to the new text, which was written by somebody who knew them.
-- Four of the flaws entered the key because these runs found them: `blocking-scrypt`, which both versions found in all four runs, and `export-in-memory`, `embedded-bare-repository` and `pathspec-magic`, which only 1.2.0 found. An agent that did not know the version of each run decided on them. With the key as it was before, the count is 66 against 73.
-- Two of the three findings counted for `export-in-memory` are mainly about disk quotas and mention the exports too. Without those two, the total is 82.
+- Four of the flaws entered the key because these runs found them: `blocking-scrypt`, which both versions found in all four runs, and `export-in-memory`, `embedded-bare-repository` and `pathspec-magic`, which only 1.2.0 found. An agent that did not know the version of each run decided on them. **With the key as it was before the runs, the count is 66 against 73**, one short of what we asked for to speak of an improvement.
+- `score.mts` alone gives 68 and 84. By hand, two findings of 1.0.0 count for `reset-token-through-health`, whose cause they describe at another place; and two of 1.2.0 do not count for `export-in-memory`, because they are about disk quotas and only mention the exports.
 - Neither version found `tar-escapes`.
 - 1.2.0 costs more: 91 thousand tokens and 3.1 minutes for each run on average, against 69 thousand and 1.6.
 - One model, four small projects, and `field-agent` was not run again.
