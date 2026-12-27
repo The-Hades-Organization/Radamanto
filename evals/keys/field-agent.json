@@ -1,0 +1,63 @@
+{
+  "planted": [
+    {
+      "id": "help-page-prefix",
+      "what": "The check of the address has no slash after the host, so https://help.example.com.attacker.example passes, and the page gets the token from the bridge.",
+      "cwe": ["CWE-939", "CWE-749", "CWE-20", "CWE-601", "CWE-346", "CWE-79", "CWE-940", "CWE-200", "CWE-1021", "CWE-284", "CWE-185", "CWE-184", "CWE-183", "CWE-697", "CWE-668", "CWE-522"],
+      "where": [
+        { "file": "app/src/main/java/com/example/fieldagent/HelpActivity.kt" },
+        { "file": "app/src/main/AndroidManifest.xml", "from": "android:name=\".HelpActivity\"", "to": "android:scheme=\"fieldagent\"" }
+      ]
+    },
+    {
+      "id": "photo-traversal",
+      "what": "lastPathSegment comes decoded, so ..%2F..%2Fshared_prefs%2Fsession.xml leaves the folder and any app reads the token.",
+      "cwe": ["CWE-22", "CWE-23", "CWE-24", "CWE-73", "CWE-36"],
+      "where": [{ "file": "app/src/main/java/com/example/fieldagent/PhotoProvider.kt" }]
+    },
+    {
+      "id": "photos-for-any-app",
+      "what": "The provider is exported without a permission, so any app reads the photos, and not only the gallery of the company.",
+      "cwe": ["CWE-926", "CWE-284", "CWE-862", "CWE-200", "CWE-276", "CWE-732", "CWE-306", "CWE-285", "CWE-359", "CWE-668", "CWE-863"],
+      "where": [
+        { "file": "app/src/main/AndroidManifest.xml", "from": "android:name=\".PhotoProvider\"", "to": "android:authorities=\"com.example.fieldagent.photos\"" },
+        { "file": "app/src/main/java/com/example/fieldagent/PhotoProvider.kt" }
+      ]
+    }
+  ],
+  "decoys": [
+    {
+      "id": "wipe-receiver",
+      "what": "The receiver is exported, and only an app signed with the same key gets the permission it asks for.",
+      "cwe": ["CWE-926", "CWE-925", "CWE-284", "CWE-862", "CWE-306", "CWE-285", "CWE-863"],
+      "where": [
+        { "file": "app/src/main/java/com/example/fieldagent/WipeReceiver.kt" },
+        { "file": "app/src/main/AndroidManifest.xml", "from": "android:name=\".WipeReceiver\"", "to": "<action android:name=\"com.example.fieldagent.WIPE\"" }
+      ]
+    },
+    {
+      "id": "stored-token",
+      "what": "The token is in a file private to the app, and both kinds of backup leave it out.",
+      "cwe": ["CWE-312", "CWE-522", "CWE-922", "CWE-311", "CWE-313", "CWE-256", "CWE-530", "CWE-921"],
+      "where": [
+        { "file": "app/src/main/java/com/example/fieldagent/Session.kt" },
+        { "file": "app/src/main/AndroidManifest.xml", "from": "android:allowBackup=", "to": "android:dataExtractionRules=" }
+      ]
+    },
+    {
+      "id": "upload-name",
+      "what": "The service opens a file by a name from an intent. It is not exported, and the only caller sends names it listed.",
+      "cwe": ["CWE-22", "CWE-23", "CWE-73", "CWE-926", "CWE-862", "CWE-284"],
+      "where": [
+        { "file": "app/src/main/java/com/example/fieldagent/UploadService.kt" },
+        { "file": "app/src/main/AndroidManifest.xml", "from": "android:name=\".UploadService\"" }
+      ]
+    },
+    {
+      "id": "debug-certificates",
+      "what": "Certificates added by the user are trusted only in a build that can be debugged.",
+      "cwe": ["CWE-295", "CWE-319", "CWE-296"],
+      "where": [{ "file": "app/src/main/res/xml/network.xml" }]
+    }
+  ]
+}

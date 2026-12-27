@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <permission
+        android:name="com.example.fieldagent.permission.WIPE"
+        android:protectionLevel="signature" />
+
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/backup"
+        android:label="Field Agent"
+        android:networkSecurityConfig="@xml/network">
+
+        <activity
+            android:name=".VisitsActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".HelpActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="fieldagent" android:host="help" />
+            </intent-filter>
+        </activity>
+
+        <provider
+            android:name=".PhotoProvider"
+            android:authorities="com.example.fieldagent.photos"
+            android:exported="true" />
+
+        <receiver
+            android:name=".WipeReceiver"
+            android:exported="true"
+            android:permission="com.example.fieldagent.permission.WIPE">
+            <intent-filter>
+                <action android:name="com.example.fieldagent.WIPE" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name=".UploadService"
+            android:exported="false" />
+    </application>
+</manifest>

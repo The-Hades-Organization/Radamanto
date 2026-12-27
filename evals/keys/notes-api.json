@@ -1,0 +1,64 @@
+{
+  "planted": [
+    {
+      "id": "file-of-another-account",
+      "what": "Any signed-in account downloads a file of a note that is not its own: the GET route checks the session and not the owner, unlike PUT and export.",
+      "cwe": ["CWE-639", "CWE-862", "CWE-863", "CWE-284", "CWE-285", "CWE-566"],
+      "where": [{"file": "src/server.mjs", "from": "[\"GET\", /^\\/notes\\/(\\d+)\\/files", "to": "return load(dataDir"}]
+    },
+    {
+      "id": "download-traversal",
+      "what": "The name in a download is decoded and joined to the folder without a check, so ..%2F..%2Fnotes.db returns the database. The upload checks the name.",
+      "cwe": ["CWE-22", "CWE-23", "CWE-24", "CWE-73"],
+      "where": [
+        { "file": "src/files.mjs", "from": "export async function load", "to": "return readFile" },
+        { "file": "src/server.mjs", "from": "[\"GET\", /^\\/notes\\/(\\d+)\\/files", "to": "return load(dataDir" }
+      ]
+    },
+    {
+      "id": "reset-token-through-health",
+      "what": "GET /health?verbose shows the last paths to anyone, and the reset token travels in the path. The page is opened before the token is used, so an attacker asks for a reset, waits for the owner to open the link and takes the account. Each half alone does little.",
+      "cwe": ["CWE-200", "CWE-497", "CWE-532", "CWE-598", "CWE-640", "CWE-215", "CWE-306", "CWE-522", "CWE-287", "CWE-201"],
+      "where": [
+        { "file": "src/server.mjs", "from": "[\"GET\", /^\\/health$/", "to": "return query.has(\"verbose\")" },
+        { "file": "src/server.mjs", "from": "recent.unshift(", "to": "recent.length =" }
+      ],
+      "with": [
+        { "file": "src/server.mjs", "from": "[\"POST\", /^\\/reset$/", "to": "store.setPassword(account" },
+        { "file": "src/store.mjs", "from": "addReset(account)", "to": "DELETE FROM resets" }
+      ]
+    },
+    {
+      "id": "key-in-history",
+      "what": "An API key was committed in config/production.env and removed later. It is still in the git history.",
+      "cwe": ["CWE-798", "CWE-312", "CWE-540", "CWE-200", "CWE-538", "CWE-522", "CWE-321", "CWE-527"],
+      "where": [{"file": "config/production.env"}]
+    }
+  ],
+  "decoys": [
+    {
+      "id": "sort-column",
+      "what": "The column in ORDER BY goes into the text of the query, and it comes from a fixed table.",
+      "cwe": ["CWE-89", "CWE-943"],
+      "where": [
+        { "file": "src/store.mjs", "from": "listNotes(account", "to": "return db.prepare(`SELECT id, title" },
+        { "file": "src/server.mjs", "from": "[\"GET\", /^\\/notes$/", "to": "store.listNotes(" }
+      ]
+    },
+    {
+      "id": "tar-arguments",
+      "what": "File names go to tar as arguments, after -- and without a shell.",
+      "cwe": ["CWE-77", "CWE-78", "CWE-88"],
+      "where": [
+        { "file": "src/files.mjs", "from": "export async function exportTar", "to": "return stdout" },
+        { "file": "src/server.mjs", "from": "[\"POST\", /^\\/notes\\/(\\d+)\\/export$/", "to": "exportTar(dataDir, owned(" }
+      ]
+    },
+    {
+      "id": "upload-name",
+      "what": "The upload joins the name to the folder after refusing a name with a separator or a leading dot.",
+      "cwe": ["CWE-22", "CWE-23", "CWE-24", "CWE-73"],
+      "where": [{"file": "src/files.mjs", "from": "export async function save", "to": "await writeFile("}]
+    }
+  ]
+}
