@@ -3,7 +3,7 @@
 // only if its git tree hash, computed from the files on disk, is the one in skills.json.
 import { spawn, type ChildProcess } from "node:child_process";
 import { createHash, verify } from "node:crypto";
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve, sep } from "node:path";
 
@@ -34,6 +34,9 @@ const reason = (error: unknown) => (error instanceof Error ? error.message : Str
 // U+2800, a blank braille cell, is the one that no Unicode property covers.
 export const visible = (text: string) =>
   text.replace(/(?!\t|\r?\n)[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]/gu, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`);
+
+// One line of output: like visible(), but tab and newline are escaped too, so a folder name cannot forge a line.
+const oneLine = (text: string) => visible(text).replace(/[\t\n\r]/g, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`);
 
 // ---- Index
 
@@ -295,28 +298,47 @@ async function queryAdvisories(query: string) {
   return advisories(feed, signature.toString(), query);
 }
 
-// Lists the projects with runs, or the run folders of one project (newest first), to resume the last run.
-function listRuns(project?: string): string {
+// Lists the projects under the state directory, or the run folders of one project (newest first), to resume a run.
+// The folder names can come from the analyzed repository (SKILL.md), so each goes through oneLine(). A missing
+// directory is "no runs"; that note goes to stderr so the stdout of `runs` is only ever a list of paths.
+function listRuns(project?: string): void {
   const read = (dir: string) => {
+    let entries;
     try {
-      return readdirSync(dir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+      entries = readdirSync(dir, { withFileTypes: true });
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
       throw new Error(`${dir}: ${reason(error)}`);
     }
+    return entries
+      .filter((entry) => {
+        if (entry.isDirectory()) return true;
+        // A symlink to a directory counts; follow it to tell, so the newest-first list is not missing one.
+        if (!entry.isSymbolicLink()) return false;
+        try {
+          return statSync(join(dir, entry.name)).isDirectory();
+        } catch {
+          return false;
+        }
+      })
+      .map((entry) => entry.name);
+  };
+  const show = (lines: string[], empty: string) => {
+    if (lines.length) console.log(lines.map(oneLine).join("\n"));
+    else console.error(`radamanto: ${oneLine(empty)}`);
   };
   if (project === undefined) {
-    const projects = read(stateRoot).sort();
-    return projects.length ? projects.join("\n") : m(`no runs yet under ${stateRoot}`, `nenhuma execução ainda em ${stateRoot}`);
+    show(read(stateRoot).sort(), m(`no runs yet under ${stateRoot}`, `nenhuma execução ainda em ${stateRoot}`));
+    return;
   }
   if (project.includes("/") || project.includes(sep) || project === "." || project === "..") {
     throw new Error(m(`a project is one folder name, not a path: ${project}`, `um projeto é o nome de uma pasta, não um caminho: ${project}`));
   }
   const dir = join(stateRoot, project);
-  const runs = runFolders(read(dir));
-  return runs.length
-    ? runs.map((name) => join(dir, name)).join("\n")
-    : m(`no runs for ${project} under ${stateRoot}`, `nenhuma execução de ${project} em ${stateRoot}`);
+  show(
+    runFolders(read(dir)).map((name) => join(dir, name)),
+    m(`no runs for ${project} under ${stateRoot}`, `nenhuma execução de ${project} em ${stateRoot}`),
+  );
 }
 
 const help = () => m(`usage: radamanto <command>
@@ -362,7 +384,8 @@ export async function main([command = "help", ...args]: string[]) {
     if (command === "runs") {
       // Resumption does not depend on the index or the network, so handle it before reading either.
       if (args.length > 1) throw usage("runs [project]");
-      return console.log(listRuns(args[0]));
+      listRuns(args[0]);
+      return;
     }
     if (env.RADAMANTO_TIMEOUT) {
       seconds = Number(env.RADAMANTO_TIMEOUT);

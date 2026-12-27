@@ -428,9 +428,36 @@ test("runs lists projects, then a project's run folders newest first, without th
   const dir = join(state, "radamanto", "zotz");
   assert.deepEqual(run(l, ["runs", "zotz"], env).stdout,
     `${join(dir, "2026-12-27-0020")}\n${join(dir, "2026-12-24-1807")}\n${join(dir, "2026-12-24-1806")}\n`);
-  assert.match(run(l, ["runs", "unseen"], env).stdout, /no runs for unseen/);
+  // An empty result is a note on stderr with nothing on stdout, so a caller can read a bare list of paths.
+  const empty = run(l, ["runs", "unseen"], env);
+  assert.deepEqual([empty.status, empty.stdout], [0, ""]);
+  assert.match(empty.stderr, /no runs for unseen/);
   assert.match(run(l, ["runs", "a/b"], env).stderr, /one folder name, not a path/);
   assert.deepEqual(run(l, ["runs", "x", "y"], env).stderr, "radamanto: usage: radamanto runs [project]\n");
+});
+
+test("runs escapes control characters in folder names, so one name cannot forge a line", () => {
+  const l = setUp();
+  const state = join(l.dir, "state");
+  // A hostile repository root name: an escape sequence and a newline that would otherwise forge a second "zotz" line.
+  const hostile = "evil\u001b[31m\nzotz";
+  mkdirSync(join(state, "radamanto", hostile), { recursive: true });
+  const { status, stdout } = run(l, ["runs"], { XDG_STATE_HOME: state });
+  assert.equal(status, 0);
+  assert.equal(stdout, "evil\\u{1b}[31m\\u{a}zotz\n");
+  assert.ok(!stdout.includes("\u001b"), "no raw escape byte");
+  assert.equal(stdout.split("\n").filter(Boolean).length, 1, "one entry, not two");
+});
+
+test("runs follows a symlink to a run directory so the newest-first list is complete", { skip: process.platform === "win32" }, () => {
+  const l = setUp();
+  const state = join(l.dir, "state"), dir = join(state, "radamanto", "zotz");
+  mkdirSync(join(dir, "2026-12-27-0020"), { recursive: true });
+  const real = join(l.dir, "elsewhere", "2026-12-28-0000");
+  mkdirSync(real, { recursive: true });
+  symlinkSync(real, join(dir, "2026-12-28-0000"));
+  const { stdout } = run(l, ["runs", "zotz"], { XDG_STATE_HOME: state });
+  assert.deepEqual(stdout, `${join(dir, "2026-12-28-0000")}\n${join(dir, "2026-12-27-0020")}\n`);
 });
 
 test("--version prints the version, even with a broken skills.json", () => {
