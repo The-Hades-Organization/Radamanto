@@ -21,7 +21,7 @@ Two rules hold it together. A finding counts only with proof, and a fix counts o
 ## Install
 
 ```sh
-git clone --branch v0.1.0 https://github.com/The-Hades-Organization/Radamanto.git
+git clone --branch v0.2.0 https://github.com/The-Hades-Organization/Radamanto.git
 mkdir -p ~/.claude/skills
 ln -sn "$PWD/Radamanto" ~/.claude/skills/radamanto
 ```

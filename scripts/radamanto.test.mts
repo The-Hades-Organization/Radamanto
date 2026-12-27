@@ -10,7 +10,7 @@ import { createServer, type RequestListener } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, test, type TestContext } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
-import { advisories, version, visible } from "./radamanto.mts";
+import { advisories, runFolders, version, visible } from "./radamanto.mts";
 
 const lab = mkdtempSync(join(tmpdir(), "radamanto-test-"));
 after(() => rmSync(lab, { recursive: true, force: true, maxRetries: 5 }));
@@ -405,6 +405,59 @@ test("help, usage and exit codes", () => {
   assert.deepEqual(run(l, ["fetch", "a\u001b[2J"]).stderr, "radamanto: unknown skill: a\\u{1b}[2J (see: radamanto list)\n");
   assert.deepEqual(run(l, ["fetch", "nope"]), { status: 1, stdout: "", stderr: "radamanto: unknown skill: nope (see: radamanto list)\n" });
   assert.equal(run(l, ["list"]).stdout, `${"a".padEnd(32)} ${"o/r".padEnd(34)} ${l.commit.slice(0, 12)}  MIT\n`);
+});
+
+test("runFolders keeps only run names and lists them newest first", () => {
+  assert.deepEqual(
+    runFolders(["2026-12-24-1806", "notes.md", "2026-12-27-0020", "2026-01-02-0900", "draft", "2026-12-24-1807"]),
+    ["2026-12-27-0020", "2026-12-24-1807", "2026-12-24-1806", "2026-01-02-0900"],
+  );
+  assert.deepEqual(runFolders([]), []);
+});
+
+test("runs lists projects, then a project's run folders newest first, without the index or the network", () => {
+  const l = setUp();
+  const state = join(l.dir, "state");
+  for (const run of ["2026-12-24-1806", "2026-12-27-0020", "2026-12-24-1807"]) mkdirSync(join(state, "radamanto", "zotz", run), { recursive: true });
+  mkdirSync(join(state, "radamanto", "argos", "2026-12-20-1000"), { recursive: true });
+  const env = { XDG_STATE_HOME: state };
+  // The index is broken and git is gone: runs must still work.
+  write(join(l.dir, "program", "skills.json"), "{");
+  rmSync(join(l.dir, "bin", "git"));
+  assert.deepEqual(run(l, ["runs"], env), { status: 0, stdout: "argos\nzotz\n", stderr: "" });
+  const dir = join(state, "radamanto", "zotz");
+  assert.deepEqual(run(l, ["runs", "zotz"], env).stdout,
+    `${join(dir, "2026-12-27-0020")}\n${join(dir, "2026-12-24-1807")}\n${join(dir, "2026-12-24-1806")}\n`);
+  // An empty result is a note on stderr with nothing on stdout, so a caller can read a bare list of paths.
+  const empty = run(l, ["runs", "unseen"], env);
+  assert.deepEqual([empty.status, empty.stdout], [0, ""]);
+  assert.match(empty.stderr, /no runs for unseen/);
+  assert.match(run(l, ["runs", "a/b"], env).stderr, /one folder name, not a path/);
+  assert.deepEqual(run(l, ["runs", "x", "y"], env).stderr, "radamanto: usage: radamanto runs [project]\n");
+});
+
+test("runs escapes control characters in folder names, so one name cannot forge a line", () => {
+  const l = setUp();
+  const state = join(l.dir, "state");
+  // A hostile repository root name: an escape sequence and a newline that would otherwise forge a second "zotz" line.
+  const hostile = "evil\u001b[31m\nzotz";
+  mkdirSync(join(state, "radamanto", hostile), { recursive: true });
+  const { status, stdout } = run(l, ["runs"], { XDG_STATE_HOME: state });
+  assert.equal(status, 0);
+  assert.equal(stdout, "evil\\u{1b}[31m\\u{a}zotz\n");
+  assert.ok(!stdout.includes("\u001b"), "no raw escape byte");
+  assert.equal(stdout.split("\n").filter(Boolean).length, 1, "one entry, not two");
+});
+
+test("runs follows a symlink to a run directory so the newest-first list is complete", { skip: process.platform === "win32" }, () => {
+  const l = setUp();
+  const state = join(l.dir, "state"), dir = join(state, "radamanto", "zotz");
+  mkdirSync(join(dir, "2026-12-27-0020"), { recursive: true });
+  const real = join(l.dir, "elsewhere", "2026-12-28-0000");
+  mkdirSync(real, { recursive: true });
+  symlinkSync(real, join(dir, "2026-12-28-0000"));
+  const { stdout } = run(l, ["runs", "zotz"], { XDG_STATE_HOME: state });
+  assert.deepEqual(stdout, `${join(dir, "2026-12-28-0000")}\n${join(dir, "2026-12-27-0020")}\n`);
 });
 
 test("--version prints the version, even with a broken skills.json", () => {
