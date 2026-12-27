@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `radamanto runs <project>` lists a run folder with a label after the time, such as `2026-12-27-0118-v2`. It used to leave it out without a word, so an older run appeared as the newest.
+
 ## [0.2.0] - 2026-12-27
 
 An audit of a large Rust project was interrupted and had to be resumed by hand. This version makes that easier. At that size, a fix has been tried only in part, and attacking again is still untested.
