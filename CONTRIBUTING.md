@@ -10,11 +10,12 @@ Issues and pull requests are welcome in English or Brazilian Portuguese. Securit
 
 ```sh
 node --test scripts/rhadamanthys.test.mts
+node --test evals/evals.test.mts
 node scripts/check.mts
 scripts/rhadamanthys fetch --all
 ```
 
-A change to the instructions needs a real run: give the skill to an agent with no other context, on a small project with a planted flaw, a variant of it, and a safe piece of code that looks like the flaw. Say in the pull request what the agent found, and where the instructions confused it.
+A change to the instructions needs a real run: give the skill to an agent with no other context, on the project in [evals/](evals/README.md) that the change touches most, or on a new one if none does. Say in the pull request the score, how many runs it comes from, and where the instructions confused the agent.
 
 ## Updating an indexed skill
 
@@ -37,7 +38,7 @@ By contributing you agree that your contribution is licensed under the [MIT Lice
 Issues e pull requests são bem-vindos em português ou inglês. Problemas de segurança vão pelo [SECURITY.md](SECURITY.md).
 
 - **Desenvolvimento:** o [AGENTS.md](AGENTS.md) traz a organização e as convenções. Os comandos do CI estão na seção em inglês acima.
-- **Mudança nas instruções:** precisa de uma execução real. Dê a skill a um agente sem outro contexto, num projeto pequeno com uma falha plantada, uma variante dela e um trecho seguro que pareça a falha. Conte na PR o que ele achou e onde as instruções o confundiram.
+- **Mudança nas instruções:** precisa de uma execução real. Dê a skill a um agente sem outro contexto, no projeto de [evals/](evals/README.md) que a mudança mais afeta, ou num novo se nenhum servir. Conte na PR a pontuação, de quantas execuções ela veio e onde as instruções confundiram o agente.
 - **Atualizar uma skill indexada:** rode `scripts/rhadamanthys outdated`, leia o `scripts/rhadamanthys diff <id>` de cada skill daquela origem e troque o `commit` em `skills.json`. Depois rode `scripts/rhadamanthys tree <id>...` com todas as skills da origem e copie cada hash para o `tree` dela. A leitura vem antes: o hash só garante que as pessoas recebem o que você leu. O agente vai seguir esse texto: procure comandos novos, acesso à rede e instruções que fujam do propósito da skill.
 - **Incluir uma skill:** acrescente-a ao `skills.json`, com o `tree` que o `scripts/rhadamanthys tree <id>` mostra, e ao índice do `SKILL.md`, com fase, quando usar e limites. Ela precisa cobrir algo que nenhuma outra cobre. Avalie-a antes com a `skill-security`.
 - **Idiomas:** atualize os dois READMEs juntos, e os dois modelos de relatório também.

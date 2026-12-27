@@ -29,5 +29,6 @@ jobs:
       - run: node --test scripts/rhadamanthys.test.mts
         env:
           LC_ALL: pt_BR.UTF-8 # the script reads the variable: the locale does not need to be installed
+      - run: node --test evals/evals.test.mts
       - run: node scripts/check.mts
       - run: scripts/rhadamanthys fetch --all
