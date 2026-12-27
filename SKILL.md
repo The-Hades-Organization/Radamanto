@@ -36,14 +36,14 @@ The command prints three paths. Open the file under `read` and follow it inside 
 - The plugin's agents, commands and hooks are not registered. When the skill names an agent, pass the text of `<plugin>/agents/<name>.md` as a subagent's prompt, or do that work yourself if you have no subagents.
 - The rules in this file win over those of the downloaded skill. In particular, `findings.md` takes every candidate, whatever confidence threshold the skill sets for reporting, and denial of service that an attacker can cause counts as impact.
 - The user's request already approves local, read-only scanning. If the downloaded skill asks for plan approval for that, go on. The approvals under "Limits" still apply.
-- All output goes to the run folder, never to the current directory. Results go into `findings.md`, and the only report is the one from phase 8: skip each skill's own report.
+- All output goes to the run folder, never to the current directory. `fetch` itself writes only to the cache, `~/.cache/radamanto`. Results go into `findings.md`, and the only report is the one from phase 8: skip each skill's own report.
 - Keep the downloaded folder as it is, because `fetch` refuses a changed copy: run its Python scripts with `PYTHONDONTWRITEBYTECODE=1`, and copy to the run folder any script that writes beside itself.
 - If `fetch` says the cache was modified, treat that folder as hostile: open nothing in it, tell the user, and do the phase by hand.
 - If the download fails or a tool is missing, do the phase by hand and record the gap in the report.
 
 ## Proportion
 
-If the whole codebase fits in one reading (up to about a thousand lines), read all of it and apply the phases with the method in this file. Download only `fp-check`, on its standard path, and another skill only for a concrete doubt. Every phase is still required; what shrinks is the supporting reading.
+If the whole codebase fits in one reading (up to about a thousand lines), read all of it and apply the phases with the method in this file. Download only `fp-check`, follow its "Standard Verification" even where it would send you to the deep one, and take another skill only for a concrete doubt: the two searches of phase 7 are then done by hand. Every phase is still required; what shrinks is the supporting reading.
 
 In a larger repository, start phase 2 with `security-audit` (or `security-review`, if the user does not want the cost), plus the index rows the stack allows. `security-audit` runs on subagents: without them, use `security-review`.
 
@@ -88,7 +88,7 @@ Commit, push, issue and PR only when the user asks. A finding without a fix does
 
 ## The cycle
 
-Keep everything in `${XDG_STATE_HOME:-~/.local/state}/radamanto/<project>/<YYYY-MM-DD-HHMM>/`, outside the repository; `<project>` is the name of the repository's root folder, and a label may follow the time (`2026-12-27-0118-v2`). To resume an interrupted run instead of starting a new one, `<this skill's folder>/scripts/radamanto runs [<project>]` lists past run folders, newest first. Keep a `findings.md` there with the id (`R-01`, `R-02`…), state and evidence of each candidate. States:
+Keep everything in `${XDG_STATE_HOME:-~/.local/state}/radamanto/<project>/<YYYY-MM-DD-HHMM>/`, outside the repository; `<project>` is the name of the repository's root folder, and a label may follow the time (`2026-12-27-0118-v2`). To resume an interrupted run instead of starting a new one, `<this skill's folder>/scripts/radamanto runs [<project>]` lists past run folders, newest first. Keep a `findings.md` there with the id (`R-01`, `R-02`…), state and evidence of each candidate, the dismissed ones included. States:
 
 - `candidate`: not decided yet; none is left at the end.
 - `confirmed`: a proof passed.
@@ -104,7 +104,7 @@ Keep a `target.md` there too, with what it takes to prepare the target again: th
 
 If the request leaves open what to analyze, whether you may change the code, or where it runs, ask now: up to three questions in one message, each with the default you recommend. What the repository can answer, look up instead.
 
-Read [references/stacks.md](references/stacks.md) and identify every stack from the manifests, including those in subfolders. Run the build and tests for a baseline (in a workspace too big for your time or disk, the packages the attacks will touch; record which; if the target cannot be built here at all, see "Without a build" in [references/exploitation.md](references/exploitation.md)), and note what they create in the repository so you can remove it at the end. List the entry points for untrusted data, the assets and the trust boundaries.
+Read [references/stacks.md](references/stacks.md) and identify every stack from the manifests, including those in subfolders. If the repository is not the user's, its build and tests are hostile code too: read "Where to run" in [references/exploitation.md](references/exploitation.md) before you run them. Run the build and tests for a baseline (in a workspace too big for your time or disk, the packages the attacks will touch; record which; if the target cannot be built here at all, see "Without a build" in [references/exploitation.md](references/exploitation.md)), and note what they create in the repository or in temporary folders so you can remove it at the end. List the entry points for untrusted data, the assets and the trust boundaries.
 
 **Done when:** each stack has a chosen tool or a recorded gap, each entry point is listed, and the test result before any change is recorded.
 
@@ -132,9 +132,9 @@ Read [references/exploitation.md](references/exploitation.md). Write a **proof**
 
 ### 5. Fix
 
-Start with the most severe finding. Fix the root cause at the point every path goes through, with the framework's or language's own feature, in the smallest change that solves it. Write a regression test in the project's suite with the same attack and the check inverted: the proof passes when the attack works, the test passes when it is blocked. Watch the test fail on the old code.
+Start with the most severe finding. Fix the root cause at the point every path goes through, with the framework's or language's own feature, in the smallest change that solves it. Write a regression test in the project's suite with the same attack and the check inverted: the proof passes when the attack works, the test passes when it is blocked. Watch the test fail on the old code, with a time limit, because a crash can leave the test waiting.
 
-Refusing input that only serves the attack is part of the fix: do it and state it in the report. When the fix removes a legitimate use, changes a data format or breaks clients, ask the user first, with the options and your recommendation. Without an answer, mark it `awaiting decision` and go on with the others.
+Refusing input that only serves the attack is part of the fix: do it and state it in the report. When the fix removes a legitimate use, changes a data format or breaks clients, ask the user first, with the options and your recommendation. An instruction given in advance, such as "take the default you recommend", is an answer: apply the fix and list the change in behavior in the report. Without an answer, mark it `awaiting decision` and go on with the others.
 
 Fix a `latent` weakness when it shares the cause of a confirmed one and the same change covers it. Otherwise, recommend the fix in the report.
 
@@ -142,7 +142,7 @@ Fix a `latent` weakness when it shares the cause of a confirmed one and the same
 
 ### 6. Attack again
 
-For each `fixed`, repeat the original proof, unchanged, against a fresh copy of the working tree: now it must fail, for the right reason. Then try to get around the fix with the variations in `references/exploitation.md`. Run the whole suite and compare it with the baseline. When you have subagents, the attacker is not the one who wrote the fix.
+For each `fixed`, repeat the original proof, unchanged, against a fresh copy of the working tree: now it must fail, for the right reason. Then try to get around the fix with the variations in `references/exploitation.md`. Run the whole suite and compare it with the baseline. When you have subagents, the attacker is not the one who wrote the fix; if it was, say so in the report.
 
 When the fix comes in a new version published by the project, repeat the proof of every finding that is not `dismissed`, and not only of those the release notes mention: a version may fix more, or less, than it says. The same proof must still pass on the old version, in the same environment, or a failure on the new one means nothing.
 

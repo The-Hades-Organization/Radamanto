@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- After a run by another model on a small planted project, the instructions say when an earlier instruction of the user counts as the answer to a question, warn about running the build of a third-party repository before phase 4, and settle how `fp-check` and phase 7 work on a small repository.
 - The `codeql` row in the index states the limit of its license and how it reads Rust, after a run with CodeQL 2.27.7 on a small planted project. It reported one of the two command injections in JavaScript, and neither the path traversal nor the command injection in Rust.
 - An `unverified` finding says if the obstacle is the environment, the operating system or a build.
 
