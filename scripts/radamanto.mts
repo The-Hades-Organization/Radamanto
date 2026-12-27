@@ -24,8 +24,9 @@ const cache = resolve(env.RADAMANTO_CACHE || join(env.XDG_CACHE_HOME || join(hom
 // Where the cycle keeps its runs: one folder per project, one per run inside it (see SKILL.md). `runs` lists them.
 const stateRoot = resolve(env.XDG_STATE_HOME || join(homedir(), ".local", "state"), "radamanto");
 
-// A run folder is named <YYYY-MM-DD-HHMM>; newest first, so an interrupted run is at the top.
-const runName = /^\d{4}-\d{2}-\d{2}-\d{4}$/;
+// A run folder is named <YYYY-MM-DD-HHMM>, with an optional -<label> after it (as in 2026-12-27-0118-v2); newest first,
+// so an interrupted run is at the top.
+const runName = /^\d{4}-\d{2}-\d{2}-\d{4}(-.+)?$/s;
 export const runFolders = (names: string[]): string[] => names.filter((name) => runName.test(name)).sort().reverse();
 let seconds = 120; // RADAMANTO_TIMEOUT changes it, in main()
 const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));

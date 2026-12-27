@@ -413,6 +413,11 @@ test("runFolders keeps only run names and lists them newest first", () => {
     ["2026-12-27-0020", "2026-12-24-1807", "2026-12-24-1806", "2026-01-02-0900"],
   );
   assert.deepEqual(runFolders([]), []);
+  // A label tells two runs apart, such as a second run against a new version. A name that only starts like a run is not one.
+  assert.deepEqual(
+    runFolders(["2026-12-27-0036", "2026-12-27-0118-v052", "2026-12-27-0118", "2026-12-27-01189", "2026-12-27-0118-", "2026-12-27-0118.old"]),
+    ["2026-12-27-0118-v052", "2026-12-27-0118", "2026-12-27-0036"],
+  );
 });
 
 test("runs lists projects, then a project's run folders newest first, without the index or the network", () => {
