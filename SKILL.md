@@ -87,7 +87,7 @@ Commit, push, issue and PR only when the user asks. A finding without a fix does
 
 ## The cycle
 
-Keep everything in `${XDG_STATE_HOME:-~/.local/state}/radamanto/<project>/<YYYY-MM-DD-HHMM>/`, outside the repository; `<project>` is the name of the repository's root folder. To resume an interrupted run instead of starting a new one, `scripts/radamanto runs [<project>]` lists past run folders, newest first. Keep a `findings.md` there with the id (`R-01`, `R-02`…), state and evidence of each candidate. States: `candidate`, `confirmed`, `fixed`, `awaiting decision` (confirmed, and the fix depends on the owner), `dismissed`, `unverified`.
+Keep everything in `${XDG_STATE_HOME:-~/.local/state}/radamanto/<project>/<YYYY-MM-DD-HHMM>/`, outside the repository; `<project>` is the name of the repository's root folder. To resume an interrupted run instead of starting a new one, `<this skill's folder>/scripts/radamanto runs [<project>]` lists past run folders, newest first. Keep a `findings.md` there with the id (`R-01`, `R-02`…), state and evidence of each candidate. States: `candidate`, `confirmed`, `fixed`, `awaiting decision` (confirmed, and the fix depends on the owner), `dismissed`, `unverified`.
 
 ### 1. Recon
 
