@@ -57,6 +57,8 @@ The reader owns the project and did not follow the run. Write in the user's lang
 | Area or stack | How it was examined | Gap |
 |---|---|---|
 
+<For each gap: what stopped it, and in how many runs in a row it has been open. The next run starts with these.>
+
 <Tools used, with version; skills used, with commit; data sent off the machine; and what did not run.>
 
 ## Next steps

@@ -37,13 +37,15 @@ const listed = Array.from(compatibility.matchAll(/^\| `scripts\/radamanto (?:--)
 const missing = [...commands.filter((name) => !listed.includes(name)), ...listed.filter((name) => !commands.includes(name))];
 if (missing.length) bad.push(`the help and COMPATIBILITY.md have different commands: ${missing.join(", ")}`);
 
+// The READMEs install the last stable version, also while a candidate (a version with "-") is the last release.
+const stable = version.includes("-") ? /^## \[(\d+\.\d+\.\d+)\] - /m.exec(read("CHANGELOG.md"))?.[1] : version;
 const release = /^## (?!\[Unreleased\]$).*$/m.exec(read("CHANGELOG.md"))?.[0] ?? "";
 if (!release.startsWith(`## [${version}] - `) || !/ - \d{4}-\d\d-\d\d$/.test(release)) {
   bad.push(`CHANGELOG.md: expected "## [${version}] - <YYYY-MM-DD>" as the last release, found "${release}"`);
 }
 for (const file of ["README.md", "README.pt-BR.md"]) {
   const tags = Array.from(read(file).matchAll(/^git clone (?:--branch v(\S+))?/gm), (match) => match[1]);
-  if (!tags.length || tags.some((tag) => tag !== version)) bad.push(`${file}: the install command is not for v${version}`);
+  if (!tags.length || tags.some((tag) => tag !== stable)) bad.push(`${file}: the install command is not for v${stable}`);
 }
 
 const headings = (text: string) => text.replace(/^```.*?^```/gms, "").matchAll(/^(#+) (.+)$/gm);

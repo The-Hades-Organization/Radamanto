@@ -15,7 +15,7 @@ Build the list from both ends: from the route tables, commands, message handlers
 
 ## Read in this order (phase 2)
 
-Run the static analysis and the dependency audit over the whole repository first, and file each hit under its slice as a hint. If a tool is missing, get it into the run folder now (`uvx`, `npx` or the official binary), or record the gap and move on. Then read by group:
+Run the static analysis and the dependency audit over the whole repository first, and file each hit under its slice as a hint. If a tool is missing, get it into the run folder now (`uvx`, `npx` or the official binary), or record the gap and move on. Then read what the last run left uncovered, if there was one, and go on by group:
 
 1. what someone without credentials reaches;
 2. the shared code, because a flaw there reaches every slice;

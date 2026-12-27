@@ -57,6 +57,8 @@ O leitor é o dono do projeto e não acompanhou a execução. Versão em portugu
 | Área ou stack | Como foi vista | Lacuna |
 |---|---|---|
 
+<Para cada lacuna: o que impediu, e em quantas execuções seguidas ela está aberta. A próxima execução começa por elas.>
+
 <Ferramentas usadas com versão, skills usadas com commit, dados enviados para fora e o que não rodou.>
 
 ## Próximos passos
