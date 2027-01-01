@@ -18,6 +18,8 @@ Duas regras sustentam tudo. Um achado só vale com prova, e uma correção só v
 > [!NOTE]
 > O ciclo completo, com as correções, só rodou em projetos pequenos de teste. Em projetos maiores, a Rhadamanthys achou e provou falhas, e as correções foram escritas fora das auditorias. Veja [o que foi testado e medido](#o-que-foi-testado-e-medido), e o que não foi.
 
+Se esta ferramenta foi útil para você, considere deixar uma ⭐: ajuda outras pessoas a encontrá-la.
+
 ## Instalar
 
 ```sh

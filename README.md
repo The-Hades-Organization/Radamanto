@@ -18,6 +18,8 @@ Two rules hold it together. A finding counts only with proof, and a fix counts o
 > [!NOTE]
 > The full cycle, fixes included, has run only on small test projects. On larger ones, Rhadamanthys found and proved flaws, and the fixes were written outside its audits. See [what was tested and measured](#what-was-tested-and-measured), and what was not.
 
+If this tool is useful to you, consider leaving a ⭐: it helps other people find it.
+
 ## Install
 
 ```sh
